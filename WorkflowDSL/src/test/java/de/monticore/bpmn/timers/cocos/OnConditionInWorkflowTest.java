@@ -1,10 +1,10 @@
 /* (c) https://github.com/MontiCore/monticore */
-package de.monticore.bpmn.workflowwithtimer.cocos;
+package de.monticore.bpmn.timers.cocos;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import de.monticore.temporal.timetriggerconditions._cocos.OnConditionHasValidValue;
-import de.monticore.bpmn.workflowwithtimer._cocos.WorkflowWithTimerCoCoChecker;
+import de.monticore.bpmn.workflow._cocos.WorkflowCoCoChecker;
 
 import java.io.IOException;
 
@@ -24,8 +24,8 @@ public class OnConditionInWorkflowTest extends AbstractWorkflowTimerCoCoTest {
   }
   
   @Override
-  protected WorkflowWithTimerCoCoChecker checker() {
-    WorkflowWithTimerCoCoChecker checker = new WorkflowWithTimerCoCoChecker();
+  protected WorkflowCoCoChecker checker() {
+    WorkflowCoCoChecker checker = new WorkflowCoCoChecker();
     checker.addCoCo(new OnConditionHasValidValue());
     return checker;
   }

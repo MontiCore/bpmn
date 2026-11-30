@@ -1,5 +1,5 @@
 /* (c) https://github.com/MontiCore/monticore */
-package de.monticore.bpmn.workflowwithtimer.parser;
+package de.monticore.bpmn.timers.parser;
 
 import de.monticore.bpmn.workflow.WorkflowMill;
 import de.monticore.bpmn.workflow._parser.WorkflowParser;
@@ -23,7 +23,7 @@ public class WorkflowBaselineParserTest {
   public void testExistingBpmnAfterConditionParses() throws IOException {
     WorkflowParser parser = WorkflowMill.parser();
     var result = parser.parse(
-        "src/test/resources/de/monticore/bpmn/workflowwithtimer/parser/TimerWorkflow.wfm");
+        "src/test/resources/de/monticore/bpmn/timers/parser/TimerWorkflow.wfm");
     
     assertFalse(parser.hasErrors());
     assertTrue(result.isPresent());

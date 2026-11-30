@@ -9,9 +9,8 @@ import de.monticore.bpmn.cocos.conditions.*;
 import de.monticore.bpmn.cocos.flow.*;
 import de.monticore.bpmn.cocos.gateways.*;
 import de.monticore.bpmn.types3.WorkflowTypeCheck3;
-import de.monticore.bpmn.workflow._cocos.WorkflowASTWFSubProcessCoCo;
-import de.monticore.bpmn.workflow._cocos.WorkflowCoCoChecker;
-import de.monticore.bpmn.timerconditions.cocos.TemporalExpressionsCoCos;
+import de.monticore.temporal.timetriggerconditions._cocos.*;
+import de.monticore.bpmn.workflow._cocos.*;
 
 /** Factory for CoCo checkers. */
 public class WorkflowCoCos {
@@ -159,8 +158,20 @@ public class WorkflowCoCos {
   }
   
   public static WorkflowCoCoChecker getTimeExpressionsChecker() {
+    WorkflowTypeCheck3.init();
     final WorkflowCoCoChecker checker = new WorkflowCoCoChecker();
-    checker.addChecker(TemporalExpressionsCoCos.createChecker());
+    checker.addCoCo(new AfterConditionHasValidDuration());
+    checker.addCoCo(new AfterConditionHasValidPeriod());
+    checker.addCoCo(new OnConditionHasValidValue());
+    checker.addCoCo(new EveryTimeConditionHasValidRepetitions());
+    checker.addCoCo(new CronScheduleIsValid());
+    WorkflowTimerPlacementIsSupported placement = new WorkflowTimerPlacementIsSupported();
+    checker.addCoCo((WorkflowASTWFEventCoCo) placement);
+    checker.addCoCo((WorkflowASTWFProcessCoCo) placement);
+    checker.addCoCo((WorkflowASTWFLaneCoCo) placement);
+    checker.addCoCo((WorkflowASTWFTaskCoCo) placement);
+    checker.addCoCo((WorkflowASTWFSubProcessCoCo) placement);
+    checker.addCoCo((WorkflowASTWFCallActivityCoCo) placement);
     
     return checker;
   }

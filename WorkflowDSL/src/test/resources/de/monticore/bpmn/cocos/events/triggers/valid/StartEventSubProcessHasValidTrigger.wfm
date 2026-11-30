@@ -13,7 +13,7 @@ process StartEventSubProcessHasValidTrigger {
     signal sig:Contract;
     
     start event  E1 message msg;
-    start event  E2 timer [on 19-11-2019 at 23:55];
+    start event  E2 timer [on 2019-11-19T23:55Z];
     start event  E3 escalation esc;
     start event  E4 when [true];
     start event  E5 error err;

@@ -1,5 +1,5 @@
 /* (c) https://github.com/MontiCore/monticore */
-package de.monticore.bpmn.workflowwithtimer.parser;
+package de.monticore.bpmn.timers.parser;
 
 import de.monticore.temporal.isotemporals._ast.ASTFullPeriod;
 import org.junit.jupiter.api.BeforeEach;
@@ -9,10 +9,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Timeout;
 import de.monticore.temporal.timetriggerconditions._ast.ASTAfterCondition;
 import de.monticore.temporal.timetriggerconditions._ast.ASTEveryTimeCondition;
-import de.monticore.bpmn.workflowwithtimer.WorkflowWithTimerMill;
-import de.monticore.bpmn.workflowwithtimer._ast.ASTAfterPeriodCondition;
-import de.monticore.bpmn.workflowwithtimer._ast.ASTTimeTriggerTimerCondition;
-import de.monticore.bpmn.workflowwithtimer._parser.WorkflowWithTimerParser;
+import de.monticore.bpmn.workflow.WorkflowMill;
+import de.monticore.bpmn.workflow._parser.WorkflowParser;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -23,32 +21,34 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class WorkflowWithTimerParserTest {
+public class WorkflowTimerParserTest {
   
   @BeforeEach
   public void setUp() {
-    WorkflowWithTimerMill.reset();
-    WorkflowWithTimerMill.init();
+    de.se_rwth.commons.logging.LogStub.init();
+    de.se_rwth.commons.logging.Log.enableFailQuick(false);
+    WorkflowMill.reset();
+    WorkflowMill.init();
   }
   
   @Test
   public void testAfterTimerWorkflowParses() throws IOException {
-    WorkflowWithTimerParser parser = WorkflowWithTimerMill.parser();
+    WorkflowParser parser = WorkflowMill.parser();
     var result = parser.parse(
-        "src/test/resources/de/monticore/bpmn/workflowwithtimer/parser/AfterTimerWorkflow.wfm");
+        "src/test/resources/de/monticore/bpmn/timers/parser/AfterTimerWorkflow.wfm");
     
     assertFalse(parser.hasErrors());
     assertTrue(result.isPresent());
     
     List<ASTAfterCondition> conditions = new ArrayList<>();
-    var traverser = WorkflowWithTimerMill.inheritanceTraverser();
-    traverser.add4WorkflowWithTimer(
-        new de.monticore.bpmn.workflowwithtimer._visitor.WorkflowWithTimerVisitor2() {
+    var traverser = WorkflowMill.inheritanceTraverser();
+    traverser.add4TimeTriggerConditions(
+        new de.monticore.temporal.timetriggerconditions._visitor.TimeTriggerConditionsVisitor2() {
           
           @Override
-          public void visit(ASTAfterPeriodCondition node) {
-            if (node.getCondition().isPresentDuration()) {
-              conditions.add(node.getCondition());
+          public void visit(ASTAfterCondition node) {
+            if (node.isPresentDuration()) {
+              conditions.add(node);
             }
           }
           
@@ -61,22 +61,22 @@ public class WorkflowWithTimerParserTest {
   @Test
   @Timeout(5)
   public void testIsoTimerWorkflowUsesStructuredPeriod() throws IOException {
-    WorkflowWithTimerParser parser = WorkflowWithTimerMill.parser();
+    WorkflowParser parser = WorkflowMill.parser();
     var result = parser.parse(
-        "src/test/resources/de/monticore/bpmn/workflowwithtimer/parser/TimerWorkflow.wfm");
+        "src/test/resources/de/monticore/bpmn/timers/parser/TimerWorkflow.wfm");
     
     assertFalse(parser.hasErrors());
     assertTrue(result.isPresent());
     
     List<ASTAfterCondition> conditions = new ArrayList<>();
-    var traverser = WorkflowWithTimerMill.inheritanceTraverser();
-    traverser.add4WorkflowWithTimer(
-        new de.monticore.bpmn.workflowwithtimer._visitor.WorkflowWithTimerVisitor2() {
+    var traverser = WorkflowMill.inheritanceTraverser();
+    traverser.add4TimeTriggerConditions(
+        new de.monticore.temporal.timetriggerconditions._visitor.TimeTriggerConditionsVisitor2() {
           
           @Override
-          public void visit(ASTAfterPeriodCondition node) {
-            if (node.getCondition().isPresentPeriod()) {
-              conditions.add(node.getCondition());
+          public void visit(ASTAfterCondition node) {
+            if (node.isPresentPeriod()) {
+              conditions.add(node);
             }
           }
           
@@ -92,7 +92,7 @@ public class WorkflowWithTimerParserTest {
   @ParameterizedTest(name = "malformed after in a workflow: {0}")
   @ValueSource(strings = { "after P1W2D", "after -PT1S", "after PX", "after foo" })
   public void testMalformedIsoPeriodsAreRejected(String condition) throws IOException {
-    WorkflowWithTimerParser parser = WorkflowWithTimerMill.parser();
+    WorkflowParser parser = WorkflowMill.parser();
     var result = parser.parse_StringWorkflowCompilationUnit(workflow(condition));
     
     assertTrue(parser.hasErrors() || result.isEmpty(), condition);
@@ -102,22 +102,20 @@ public class WorkflowWithTimerParserTest {
   @ValueSource(strings = { "every 10s", "every 5min 3 times", "from 2026-07-20T12:00:00Z every 10s",
       "from 2026-07-20T12:00:00+02:00 every 10s 5 times" })
   public void testEveryTimeConditionParsesInWorkflow(String condition) throws IOException {
-    WorkflowWithTimerParser parser = WorkflowWithTimerMill.parser();
+    WorkflowParser parser = WorkflowMill.parser();
     var result = parser.parse_StringWorkflowCompilationUnit(workflow(condition));
     
     assertFalse(parser.hasErrors(), condition);
     assertTrue(result.isPresent(), condition);
     
     List<ASTEveryTimeCondition> conditions = new ArrayList<>();
-    var traverser = WorkflowWithTimerMill.inheritanceTraverser();
-    traverser.add4WorkflowWithTimer(
-        new de.monticore.bpmn.workflowwithtimer._visitor.WorkflowWithTimerVisitor2() {
+    var traverser = WorkflowMill.inheritanceTraverser();
+    traverser.add4TimeTriggerConditions(
+        new de.monticore.temporal.timetriggerconditions._visitor.TimeTriggerConditionsVisitor2() {
           
           @Override
-          public void visit(ASTTimeTriggerTimerCondition node) {
-            if (node.isPresentEveryCondition()) {
-              conditions.add(node.getEveryCondition());
-            }
+          public void visit(ASTEveryTimeCondition node) {
+            conditions.add(node);
           }
           
         });
@@ -126,6 +124,25 @@ public class WorkflowWithTimerParserTest {
     assertEquals(1, conditions.size(), condition);
   }
   
+  @ParameterizedTest
+  @ValueSource(strings = { "after PT10S", "after P3M", "after 10s",
+      "on 2026-07-20", "on 12:00:00-05:30", "on 2026-07-20T12:00:00Z",
+      "every 5min 3 times", "from 2026-07-20T12:00:00Z every 10s 5 times",
+      "cron [*/15 9 * * MON-FRI]" })
+  public void testTimerPrettyPrintRoundTrip(String condition) throws IOException {
+    var parser = WorkflowMill.parser();
+    var original = parser.parse_StringWorkflowCompilationUnit(workflow(condition)
+        .replace("start event Start;", "start event Start catch;")
+        .replace("end event Done;", "end event Done throw;")).orElseThrow();
+    assertFalse(parser.hasErrors());
+    String printed = WorkflowMill.prettyPrint(original, false);
+    var result = parser.parse_StringWorkflowCompilationUnit(printed);
+    assertTrue(result.isPresent(), printed);
+    var reparsed = result.orElseThrow();
+    assertFalse(parser.hasErrors());
+    assertTrue(original.deepEquals(reparsed), printed);
+  }
+
   protected String workflow(String condition) {
     return """
         process TimerWorkflow {

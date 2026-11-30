@@ -8,7 +8,7 @@ grammar Workflow extends
     de.monticore.expressions.AssignmentExpressions,
     de.monticore.expressions.CommonExpressions,
     de.monticore.literals.MCCommonLiterals,
-    de.monticore.bpmn.TimerConditions,
+    de.monticore.temporal.TimeTriggerConditions,
     de.monticore.types.MCCollectionTypes,
     de.monticore.symbols.OOSymbols,
     de.monticore.UMLModifier{
@@ -42,7 +42,7 @@ grammar Workflow extends
           workflow execution
       MCCommonLiterals
         * allows usage of numbers
-      TimerConditions
+      TimeTriggerConditions
         * for the specification of different timing constraints regarding
           workflow events
       MCCollectionTypes
@@ -420,9 +420,9 @@ grammar Workflow extends
   WFEventTriggerTerminate implements WFEventTrigger =
     "terminate";
 
-  // WFEventTriggerTimer activates based on a specified TimerCondition.
+  // WFEventTriggerTimer activates based on a specified TimeTriggerCondition.
   WFEventTriggerTimer implements WFEventTrigger =
-    "timer" "[" condition:TimerCondition "]";
+    "timer" "[" condition:TimeTriggerCondition "]";
 
   /**
    * WFEventTriggerMultiple allows to assign multiple triggers to an event.

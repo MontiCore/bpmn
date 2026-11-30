@@ -1,5 +1,5 @@
 /* (c) https://github.com/MontiCore/monticore */
-package de.monticore.bpmn.workflowwithtimer.parser;
+package de.monticore.bpmn.timers.parser;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,9 +11,8 @@ import de.monticore.temporal.timetriggerconditions._ast.ASTCronNumber;
 import de.monticore.temporal.timetriggerconditions._ast.ASTCronRange;
 import de.monticore.temporal.timetriggerconditions._ast.ASTCronValue;
 import de.monticore.temporal.timetriggerconditions._ast.ASTCronWildcard;
-import de.monticore.bpmn.workflowwithtimer.WorkflowWithTimerMill;
-import de.monticore.bpmn.workflowwithtimer._ast.ASTTimeTriggerTimerCondition;
-import de.monticore.bpmn.workflowwithtimer._parser.WorkflowWithTimerParser;
+import de.monticore.bpmn.workflow.WorkflowMill;
+import de.monticore.bpmn.workflow._parser.WorkflowParser;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -27,17 +26,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class CronConditionInWorkflowTest {
   
   protected static final String MODEL =
-      "src/test/resources/de/monticore/bpmn/workflowwithtimer/parser/CronTimerWorkflow.wfm";
+      "src/test/resources/de/monticore/bpmn/timers/parser/CronTimerWorkflow.wfm";
   
   @BeforeEach
   public void setUp() {
-    WorkflowWithTimerMill.reset();
-    WorkflowWithTimerMill.init();
+    de.se_rwth.commons.logging.LogStub.init();
+    de.se_rwth.commons.logging.Log.enableFailQuick(false);
+    WorkflowMill.reset();
+    WorkflowMill.init();
   }
   
   @Test
   public void testStructuredCronConditionParsesInWorkflow() throws IOException {
-    WorkflowWithTimerParser parser = WorkflowWithTimerMill.parser();
+    WorkflowParser parser = WorkflowMill.parser();
     var result = parser.parse(MODEL);
     
     assertFalse(parser.hasErrors());
@@ -46,7 +47,7 @@ public class CronConditionInWorkflowTest {
     List<ASTCronCondition> conditions = findCronConditions(result.get());
     assertEquals(1, conditions.size());
     
-    var expression = conditions.get(0).getExpression();
+    var expression = conditions.get(0).getSchedule();
     ASTCronValue minute = assertInstanceOf(ASTCronValue.class, expression.getMinute().getElements(
         0));
     ASTCronValue hour = assertInstanceOf(ASTCronValue.class, expression.getHour().getElements(0));
@@ -66,14 +67,14 @@ public class CronConditionInWorkflowTest {
   
   @Test
   public void testCrontabGuruSyntaxParsesInWorkflow() throws IOException {
-    WorkflowWithTimerParser parser = WorkflowWithTimerMill.parser();
+    WorkflowParser parser = WorkflowMill.parser();
     var result = parser.parse_StringWorkflowCompilationUnit(workflowWith(
         "cron [*/15 9 * JAN-MAR MON-FRI]"));
     
     assertFalse(parser.hasErrors());
     assertTrue(result.isPresent());
     
-    var expression = findCronConditions(result.get()).get(0).getExpression();
+    var expression = findCronConditions(result.get()).get(0).getSchedule();
     ASTCronValue minute = assertInstanceOf(ASTCronValue.class, expression.getMinute().getElements(
         0));
     ASTCronRange month = assertInstanceOf(ASTCronRange.class, expression.getMonth().getElements(0));
@@ -88,7 +89,7 @@ public class CronConditionInWorkflowTest {
   @ValueSource(strings = { "cron [0 12 * *]", "cron [@daily]", "cron [0 12 * * ?]",
       "cron \"0 12 * * *\"" })
   public void testMalformedCronConditionsDoNotParse(String condition) throws IOException {
-    WorkflowWithTimerParser parser = WorkflowWithTimerMill.parser();
+    WorkflowParser parser = WorkflowMill.parser();
     var result = parser.parse_StringWorkflowCompilationUnit(workflowWith(condition));
     
     assertTrue(parser.hasErrors() || result.isEmpty(), condition);
@@ -97,15 +98,13 @@ public class CronConditionInWorkflowTest {
   protected List<ASTCronCondition> findCronConditions(
       de.monticore.bpmn.workflow._ast.ASTWorkflowCompilationUnit workflow) {
     List<ASTCronCondition> conditions = new ArrayList<>();
-    var traverser = WorkflowWithTimerMill.inheritanceTraverser();
-    traverser.add4WorkflowWithTimer(
-        new de.monticore.bpmn.workflowwithtimer._visitor.WorkflowWithTimerVisitor2() {
+    var traverser = WorkflowMill.inheritanceTraverser();
+    traverser.add4TimeTriggerConditions(
+        new de.monticore.temporal.timetriggerconditions._visitor.TimeTriggerConditionsVisitor2() {
           
           @Override
-          public void visit(ASTTimeTriggerTimerCondition node) {
-            if (node.isPresentCronCondition()) {
-              conditions.add(node.getCronCondition());
-            }
+          public void visit(ASTCronCondition node) {
+            conditions.add(node);
           }
           
         });

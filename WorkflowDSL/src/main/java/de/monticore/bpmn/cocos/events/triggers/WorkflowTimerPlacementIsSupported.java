@@ -1,5 +1,5 @@
 /* (c) https://github.com/MontiCore/monticore */
-package de.monticore.bpmn.workflowwithtimer._cocos;
+package de.monticore.bpmn.cocos.events.triggers;
 
 import de.monticore.bpmn.workflow._ast.ASTWFCallActivity;
 import de.monticore.bpmn.workflow._ast.ASTWFEvent;
@@ -24,8 +24,6 @@ import de.monticore.temporal.timetriggerconditions._ast.ASTCronCondition;
 import de.monticore.temporal.timetriggerconditions._ast.ASTEveryTimeCondition;
 import de.monticore.temporal.timetriggerconditions._ast.ASTOnCondition;
 import de.monticore.temporal.timetriggerconditions._ast.ASTTimeTriggerCondition;
-import de.monticore.bpmn.workflowwithtimer._ast.ASTAfterPeriodCondition;
-import de.monticore.bpmn.workflowwithtimer._ast.ASTTimeTriggerTimerCondition;
 
 /**
  * Restricts TimeTrigger conditions to the documented BPMN execution profile.
@@ -34,7 +32,7 @@ import de.monticore.bpmn.workflowwithtimer._ast.ASTTimeTriggerTimerCondition;
  * {@code timeCycle} as the mutually exclusive TimerEventDefinition variants
  * (Table 10.122). The standard also distinguishes interrupting and
  * non-interrupting boundary timer events. This CoCo deliberately applies the
- * narrower mapping documented in {@code docs/semantics.md}: a cycle is useful
+ * narrower Workflow timer profile: a cycle is useful
  * only where the event remains subscribed after its first occurrence.</p>
  *
  * <p>The restriction is a host-language well-formedness rule rather than
@@ -200,24 +198,11 @@ public class WorkflowTimerPlacementIsSupported implements WorkflowASTWFEventCoCo
     return conditions;
   }
   
-  /** Recursively unwraps WorkflowDSL timer-condition adapters. */
+  /** Collects shared time trigger conditions from direct or multiple triggers. */
   protected void collectConditions(ASTWFEventTrigger trigger,
       List<ASTTimeTriggerCondition> conditions) {
     if (trigger instanceof ASTWFEventTriggerTimer timer) {
-      if (timer.getCondition() instanceof ASTAfterPeriodCondition after) {
-        conditions.add(after.getCondition());
-      }
-      else if (timer.getCondition() instanceof ASTTimeTriggerTimerCondition other) {
-        if (other.isPresentOnCondition()) {
-          conditions.add(other.getOnCondition());
-        }
-        else if (other.isPresentEveryCondition()) {
-          conditions.add(other.getEveryCondition());
-        }
-        else if (other.isPresentCronCondition()) {
-          conditions.add(other.getCronCondition());
-        }
-      }
+      conditions.add(timer.getCondition());
     }
     else if (trigger instanceof ASTWFEventTriggerMultiple multiple) {
       multiple.getTriggerList().forEach(nested -> collectConditions(nested, conditions));

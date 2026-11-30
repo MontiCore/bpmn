@@ -8,7 +8,7 @@ process EndEventHasValidTrigger {
   //message msg:Contract;
   //signal sig:Contract;
 
-  end event E1 timer [on 19-11-2018 at 23:55];
+  end event E1 timer [on 2018-11-19T23:55Z];
   end event E2 when [true];
   end event E3 one { terminate, compensate };
 

@@ -1,5 +1,5 @@
 /* (c) https://github.com/MontiCore/monticore */
-package de.monticore.bpmn.workflowwithtimer._cocos;
+package de.monticore.bpmn.cocos.events.triggers;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -11,8 +11,8 @@ import de.se_rwth.commons.logging.LogStub;
 import java.io.IOException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import de.monticore.bpmn.workflowwithtimer.WorkflowWithTimerMill;
-import de.monticore.bpmn.workflowwithtimer._parser.WorkflowWithTimerParser;
+import de.monticore.bpmn.workflow.WorkflowMill;
+import de.monticore.bpmn.workflow._parser.WorkflowParser;
 
 /** Covers defensive placement branches that cannot occur in well-formed workflow models. */
 public class WorkflowTimerPlacementCoverageTest {
@@ -21,8 +21,8 @@ public class WorkflowTimerPlacementCoverageTest {
   
   @BeforeEach
   public void setUp() {
-    WorkflowWithTimerMill.reset();
-    WorkflowWithTimerMill.init();
+    WorkflowMill.reset();
+    WorkflowMill.init();
     LogStub.init();
     Log.enableFailQuick(false);
     Log.getFindings().clear();
@@ -32,8 +32,6 @@ public class WorkflowTimerPlacementCoverageTest {
   @Test
   public void testEventsWithoutTimeTriggerConditionsAreIgnored() throws IOException {
     coCo.check(parseEvent("event Plain;"));
-    coCo.check(parseEvent("event Legacy catch timer [at 12:30];"));
-    coCo.check(parseEvent("event LegacyDate catch timer [on 2026-07-20 at 12:30];"));
     assertTrue(coCo.getConditions(parseEvent("event Cancel throw cancel;")).isEmpty());
     
     assertTrue(Log.getFindings().isEmpty(), Log.getFindings().toString());
@@ -83,7 +81,7 @@ public class WorkflowTimerPlacementCoverageTest {
   }
   
   protected ASTWFEvent parseEvent(String model) throws IOException {
-    WorkflowWithTimerParser parser = WorkflowWithTimerMill.parser();
+    WorkflowParser parser = WorkflowMill.parser();
     var result = parser.parse_StringWFEvent(model);
     assertFalse(parser.hasErrors(), Log.getFindings().toString());
     assertTrue(result.isPresent(), Log.getFindings().toString());

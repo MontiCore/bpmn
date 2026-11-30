@@ -10,6 +10,7 @@ import de.monticore.expressions.commonexpressions.types3.util.CommonExpressionsL
 import de.monticore.expressions.expressionsbasis.types3.ExpressionBasisCTTIVisitor;
 import de.monticore.expressions.lambdaexpressions.types3.LambdaExpressionsTypeVisitor;
 import de.monticore.literals.mccommonliterals.types3.MCCommonLiteralsTypeVisitor;
+import de.monticore.siunit.siunitliterals.types3.SIUnitLiteralsTypeVisitor;
 import de.monticore.types.mcbasictypes.types3.MCBasicTypesTypeVisitor;
 import de.monticore.types.mccollectiontypes.types3.MCCollectionSymTypeRelations;
 import de.monticore.types.mccollectiontypes.types3.MCCollectionTypesTypeVisitor;
@@ -73,6 +74,10 @@ public class WorkflowTypeCheck3 extends MapBasedTypeCheck3 {
     MCCommonLiteralsTypeVisitor visMCCommonLiterals = new MCCommonLiteralsTypeVisitor();
     visMCCommonLiterals.setType4Ast(type4Ast);
     traverser.add4MCCommonLiterals(visMCCommonLiterals);
+
+    SIUnitLiteralsTypeVisitor visSIUnitLiterals = new SIUnitLiteralsTypeVisitor();
+    visSIUnitLiterals.setType4Ast(type4Ast);
+    traverser.add4SIUnitLiterals(visSIUnitLiterals);
     
     LambdaExpressionsTypeVisitor visLambdaExpressions = new LambdaExpressionsTypeVisitor();
     visLambdaExpressions.setType4Ast(type4Ast);

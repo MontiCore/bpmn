@@ -1,9 +1,9 @@
 /* (c) https://github.com/MontiCore/monticore */
-package de.monticore.bpmn.workflowwithtimer.cocos;
+package de.monticore.bpmn.timers.cocos;
 
 import org.junit.jupiter.api.Test;
 import de.monticore.temporal.timetriggerconditions._cocos.EveryTimeConditionHasValidRepetitions;
-import de.monticore.bpmn.workflowwithtimer._cocos.WorkflowWithTimerCoCoChecker;
+import de.monticore.bpmn.workflow._cocos.WorkflowCoCoChecker;
 
 import java.io.IOException;
 
@@ -21,8 +21,8 @@ public class EveryTimeConditionInWorkflowTest extends AbstractWorkflowTimerCoCoT
   }
   
   @Override
-  protected WorkflowWithTimerCoCoChecker checker() {
-    WorkflowWithTimerCoCoChecker checker = new WorkflowWithTimerCoCoChecker();
+  protected WorkflowCoCoChecker checker() {
+    WorkflowCoCoChecker checker = new WorkflowCoCoChecker();
     checker.addCoCo(new EveryTimeConditionHasValidRepetitions());
     return checker;
   }

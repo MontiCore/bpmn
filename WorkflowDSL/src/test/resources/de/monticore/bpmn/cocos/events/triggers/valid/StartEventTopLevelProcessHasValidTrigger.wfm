@@ -10,7 +10,7 @@ process StartEventTopLevelProcessHasValidTrigger {
 
   start event E1;
   start event E2 message msg;
-  start event E3 timer [on 19-11-2019 at 23:55];
+  start event E3 timer [on 2019-11-19T23:55Z];
   start event E4 when [true];
   start event E5 signal sig;
   start event E6 one { message msg, signal sig };

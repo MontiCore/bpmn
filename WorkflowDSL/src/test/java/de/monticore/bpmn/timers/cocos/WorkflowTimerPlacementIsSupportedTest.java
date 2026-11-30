@@ -1,13 +1,13 @@
 /* (c) https://github.com/MontiCore/monticore */
-package de.monticore.bpmn.workflowwithtimer.cocos;
+package de.monticore.bpmn.timers.cocos;
 
 import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import de.monticore.temporal.timetriggerconditions._cocos.AfterConditionHasValidDuration;
-import de.monticore.temporal.timetriggerconditions._cocos.CronExpressionIsValid;
-import de.monticore.bpmn.workflowwithtimer._cocos.WorkflowTimerPlacementIsSupported;
-import de.monticore.bpmn.workflowwithtimer._cocos.WorkflowWithTimerCoCoChecker;
-import de.monticore.bpmn.workflowwithtimer._cocos.WorkflowWithTimerCoCos;
+import de.monticore.temporal.timetriggerconditions._cocos.CronScheduleIsValid;
+import de.monticore.bpmn.cocos.events.triggers.WorkflowTimerPlacementIsSupported;
+import de.monticore.bpmn.workflow._cocos.WorkflowCoCoChecker;
+import de.monticore.bpmn.cocos.WorkflowCoCos;
 
 public class WorkflowTimerPlacementIsSupportedTest extends AbstractWorkflowTimerCoCoTest {
   
@@ -122,9 +122,9 @@ public class WorkflowTimerPlacementIsSupportedTest extends AbstractWorkflowTimer
   
   @Test
   public void testHostFactoryAlsoRunsConditionValidation() throws IOException {
-    checkModelInvalid(taskBoundaryWorkflow("catch", "after 0s"),
-        AfterConditionHasValidDuration.NON_POSITIVE_DURATION);
-    checkModelInvalid(startWorkflow("cron [*/0 * * * *]"), CronExpressionIsValid.INVALID_STEP);
+    checkModelInvalid(taskBoundaryWorkflow("catch", "after 10m"),
+        AfterConditionHasValidDuration.UNSUPPORTED_UNIT);
+    checkModelInvalid(startWorkflow("cron [*/0 * * * *]"), CronScheduleIsValid.INVALID_STEP);
   }
   
   protected String startWorkflow(String condition) {
@@ -193,8 +193,8 @@ public class WorkflowTimerPlacementIsSupportedTest extends AbstractWorkflowTimer
   
   /** The placement rules are only meaningful together with the condition CoCos. */
   @Override
-  protected WorkflowWithTimerCoCoChecker checker() {
-    return WorkflowWithTimerCoCos.createChecker();
+  protected WorkflowCoCoChecker checker() {
+    return WorkflowCoCos.getTimeExpressionsChecker();
   }
   
 }

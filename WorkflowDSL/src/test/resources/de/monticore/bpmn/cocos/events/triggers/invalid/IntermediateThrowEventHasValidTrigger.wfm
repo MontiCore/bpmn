@@ -9,7 +9,7 @@ process IntermediateThrowEventHasValidTrigger {
   message msg:Contract;
   signal sig:Contract;
 
-  event E1 throw timer [on 19-11-2018 at 23:55];
+  event E1 throw timer [on 2018-11-19T23:55Z];
   event E2 throw when [true];
   event E3 throw error err;
   event E4 throw cancel;

@@ -1,5 +1,5 @@
 /* (c) https://github.com/MontiCore/monticore */
-package de.monticore.bpmn.workflowwithtimer.parser;
+package de.monticore.bpmn.timers.parser;
 
 import de.se_rwth.commons.logging.Log;
 import de.se_rwth.commons.logging.LogStub;
@@ -9,9 +9,8 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import de.monticore.temporal.timetriggerconditions._ast.ASTOnCondition;
-import de.monticore.bpmn.workflowwithtimer.WorkflowWithTimerMill;
-import de.monticore.bpmn.workflowwithtimer._ast.ASTTimeTriggerTimerCondition;
-import de.monticore.bpmn.workflowwithtimer._parser.WorkflowWithTimerParser;
+import de.monticore.bpmn.workflow.WorkflowMill;
+import de.monticore.bpmn.workflow._parser.WorkflowParser;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -21,8 +20,8 @@ public class OnConditionInWorkflowTest {
   
   @BeforeEach
   public void setUp() {
-    WorkflowWithTimerMill.reset();
-    WorkflowWithTimerMill.init();
+    WorkflowMill.reset();
+    WorkflowMill.init();
     LogStub.init();
     Log.enableFailQuick(false);
     Log.getFindings().clear();
@@ -30,23 +29,21 @@ public class OnConditionInWorkflowTest {
   
   @Test
   public void testStructuredOnConditionParsesInWorkflow() throws IOException {
-    WorkflowWithTimerParser parser = WorkflowWithTimerMill.parser();
+    WorkflowParser parser = WorkflowMill.parser();
     var result = parser.parse(
-        "src/test/resources/de/monticore/bpmn/workflowwithtimer/parser/OnWorkflow.wfm");
+        "src/test/resources/de/monticore/bpmn/timers/parser/OnWorkflow.wfm");
     
     assertFalse(parser.hasErrors());
     assertTrue(result.isPresent());
     
     List<ASTOnCondition> conditions = new ArrayList<>();
-    var traverser = WorkflowWithTimerMill.inheritanceTraverser();
-    traverser.add4WorkflowWithTimer(
-        new de.monticore.bpmn.workflowwithtimer._visitor.WorkflowWithTimerVisitor2() {
+    var traverser = WorkflowMill.inheritanceTraverser();
+    traverser.add4TimeTriggerConditions(
+        new de.monticore.temporal.timetriggerconditions._visitor.TimeTriggerConditionsVisitor2() {
           
           @Override
-          public void visit(ASTTimeTriggerTimerCondition node) {
-            if (node.isPresentOnCondition()) {
-              conditions.add(node.getOnCondition());
-            }
+          public void visit(ASTOnCondition node) {
+            conditions.add(node);
           }
           
         });

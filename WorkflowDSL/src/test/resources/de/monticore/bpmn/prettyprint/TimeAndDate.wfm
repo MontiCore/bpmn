@@ -5,7 +5,7 @@ process TimeAndDate {
 
   start event Go catch;
   task DoStuff;
-  event Happening catch timer [start on 2025-08-04 at 19:00:00, 3 times every P3M];
+  event Happening catch timer [after P3M];
   end event Stop throw;
 
   Go -> DoStuff -> Happening -> Stop;

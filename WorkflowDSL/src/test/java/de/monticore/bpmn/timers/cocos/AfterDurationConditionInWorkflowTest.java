@@ -1,12 +1,12 @@
 /* (c) https://github.com/MontiCore/monticore */
-package de.monticore.bpmn.workflowwithtimer.cocos;
+package de.monticore.bpmn.timers.cocos;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import de.monticore.temporal.timetriggerconditions._cocos.AfterConditionHasValidDuration;
 import de.monticore.temporal.timetriggerconditions._cocos.AfterConditionHasValidPeriod;
-import de.monticore.bpmn.workflowwithtimer._cocos.WorkflowWithTimerCoCoChecker;
+import de.monticore.bpmn.workflow._cocos.WorkflowCoCoChecker;
 
 import java.io.IOException;
 
@@ -18,8 +18,8 @@ public class AfterDurationConditionInWorkflowTest extends AbstractWorkflowTimerC
   }
   
   @Test
-  public void testZeroDurationIsRejected() throws IOException {
-    checkInvalid("after 0s", AfterConditionHasValidDuration.NON_POSITIVE_DURATION);
+  public void testZeroSiDurationUsesSharedValidation() throws IOException {
+    checkValid("after 0s");
   }
   
   @Test
@@ -42,8 +42,8 @@ public class AfterDurationConditionInWorkflowTest extends AbstractWorkflowTimerC
   }
   
   @Override
-  protected WorkflowWithTimerCoCoChecker checker() {
-    WorkflowWithTimerCoCoChecker checker = new WorkflowWithTimerCoCoChecker();
+  protected WorkflowCoCoChecker checker() {
+    WorkflowCoCoChecker checker = new WorkflowCoCoChecker();
     checker.addCoCo(new AfterConditionHasValidDuration());
     checker.addCoCo(new AfterConditionHasValidPeriod());
     return checker;

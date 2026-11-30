@@ -1,14 +1,14 @@
 /* (c) https://github.com/MontiCore/monticore */
-package de.monticore.bpmn.workflowwithtimer.cocos;
+package de.monticore.bpmn.timers.cocos;
 
 import de.monticore.bpmn.workflow._ast.ASTWorkflowCompilationUnit;
 import de.se_rwth.commons.logging.Finding;
 import de.se_rwth.commons.logging.Log;
 import de.se_rwth.commons.logging.LogStub;
 import org.junit.jupiter.api.BeforeEach;
-import de.monticore.bpmn.workflowwithtimer.WorkflowWithTimerMill;
-import de.monticore.bpmn.workflowwithtimer._cocos.WorkflowWithTimerCoCoChecker;
-import de.monticore.bpmn.workflowwithtimer._parser.WorkflowWithTimerParser;
+import de.monticore.bpmn.workflow.WorkflowMill;
+import de.monticore.bpmn.workflow._cocos.WorkflowCoCoChecker;
+import de.monticore.bpmn.workflow._parser.WorkflowParser;
 
 import java.io.IOException;
 
@@ -24,11 +24,13 @@ public abstract class AbstractWorkflowTimerCoCoTest {
   
   @BeforeEach
   public void setUp() {
-    WorkflowWithTimerMill.reset();
-    WorkflowWithTimerMill.init();
+    WorkflowMill.reset();
+    WorkflowMill.init();
     LogStub.init();
     Log.enableFailQuick(false);
     Log.getFindings().clear();
+    de.monticore.symbols.basicsymbols.BasicSymbolsMill.initializePrimitives();
+    de.monticore.bpmn.types3.WorkflowTypeCheck3.init();
   }
   
   /** Asserts that a condition passes its CoCo without any finding. */
@@ -75,7 +77,7 @@ public abstract class AbstractWorkflowTimerCoCoTest {
   
   /** Parses a complete workflow and clears the parser findings. */
   protected ASTWorkflowCompilationUnit parse(String model) throws IOException {
-    WorkflowWithTimerParser parser = WorkflowWithTimerMill.parser();
+    WorkflowParser parser = WorkflowMill.parser();
     var result = parser.parse_StringWorkflowCompilationUnit(model);
     
     assertFalse(parser.hasErrors(), Log.getFindings().toString());
@@ -97,6 +99,6 @@ public abstract class AbstractWorkflowTimerCoCoTest {
         """.formatted(condition);
   }
   
-  protected abstract WorkflowWithTimerCoCoChecker checker();
+  protected abstract WorkflowCoCoChecker checker();
   
 }
