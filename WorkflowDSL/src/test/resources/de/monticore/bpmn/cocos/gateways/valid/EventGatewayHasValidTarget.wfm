@@ -12,10 +12,10 @@ process EventGatewayHasValidTarget {
 
   event E1 catch message msg;
   event E2 catch signal sig;
-  event E3 catch timer [on 2019-11-25 at 20:38];
+  event E3 catch timer [on 2019-11-25T20:38Z];
   event E4 catch when [false];
-  event E5 catch one {message msg, signal sig, timer [on 2019-11-25 at 20:38], when [false]};
-  event E6 catch all {message msg, signal sig, timer [on 2019-11-25 at 20:38], when [false]};
+  event E5 catch one {message msg, signal sig, timer [on 2019-11-25T20:38Z], when [false]};
+  event E6 catch all {message msg, signal sig, timer [on 2019-11-25T20:38Z], when [false]};
 
   split receive first G1;
 

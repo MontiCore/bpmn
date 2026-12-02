@@ -4,10 +4,42 @@ The purpose of this language is to provide a textual alternative to graphical **
 
 The BPMN language consists of 
 * the grammar`Workflow`
-* the component grammar `TimerConditions`
+* the shared MontiCore component grammar `de.monticore.temporal.TimeTriggerConditions`
 * context conditions,
 * pretty printers, and 
 * a command-line tool.
+
+## Timer conditions
+
+`Workflow` embeds MontiCore's `TimeTriggerCondition` directly in `timer [...]`.
+The normal Workflow parser, pretty printer, and `WorkflowCoCos` checker support
+`after`, `on`, `every`, and `cron`; no separate timer-enabled language is needed.
+
+Models using the former BPMN `TimerConditions` syntax must migrate as follows:
+
+| Former syntax | Shared syntax |
+| --- | --- |
+| `after PT10S` | `after PT10S` (unchanged), or `after 10s` |
+| `at 12:30` | `on 12:30Z` (if UTC is intended) |
+| `on 2026-07-20 at 12:30` | `on 2026-07-20T12:30Z` (if UTC is intended) |
+| `3 times every PT10S` | `every 10s 3 times` |
+| `start on 2026-07-20 at 12:30, every PT10S` | `from 2026-07-20T12:30Z every 10s` (if UTC is intended) |
+
+Times and date-times require an explicit UTC offset. Choose the intended offset
+when migrating an existing model; `Z` in these examples denotes UTC. Date-only
+conditions denote midnight UTC.
+
+Cron conditions use five-field Unix schedules, for example
+`timer [cron [*/15 9 * * MON-FRI]]`. The former quoted Quartz expressions
+require an explicit conversion; removing their quotes alone is insufficient.
+Recurring calendar periods such as `every P3M` have no equivalent in the shared
+SI-duration `every` production. Do not replace months with a fixed number of days.
+Calendar periods remain available for one-shot conditions such as `after P3M`.
+
+Shared condition CoCos validate temporal values. BPMN additionally retains its
+existing timer-placement profile: start timers use `on`, `cron`, or anchored
+`every`; intermediate catching timers use `after` or `on`; recurring boundary
+timers require a non-interrupting boundary.
 
 ## An Example Model For Processing Customer Orders
 

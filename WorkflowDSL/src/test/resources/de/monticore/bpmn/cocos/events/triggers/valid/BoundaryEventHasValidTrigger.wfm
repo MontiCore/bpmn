@@ -12,7 +12,7 @@ process BoundaryEventHasValidTrigger {
 
   task T1 {
     boundary event E1 message msg;
-    boundary event E2 timer [on 19-11-2018 at 23:55];
+    boundary event E2 timer [on 2018-11-19T23:55Z];
     boundary event E3 escalation esc;
     boundary event E4 when [true];
     boundary event E5 error err;

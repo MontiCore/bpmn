@@ -3,7 +3,7 @@ package de.monticore.bpmn.timer;
 
 process TemporalExpressions {
 
-    start event ReceiveTimeout timer [on 2019-10-31 at 10:37];
+    start event ReceiveTimeout timer [on 2019-10-31T10:37Z];
 
     end event EndItAll;
 

@@ -27,9 +27,6 @@ dependencies {
     implementation "ch.qos.logback:logback-classic:$logback_version"
     implementation "com.github.spotbugs:spotbugs-annotations:$spotbugs_version"
 
-    /*----------------------Timer-Conditions-------------------------*/
-    implementation "joda-time:joda-time:$joda_time_version"
-    implementation "com.cronutils:cron-utils:$cron_utils_version"
 
 
     /*-----------------------MONTICORE-------------------------------*/
@@ -40,6 +37,7 @@ dependencies {
     /*------------------------TESTING-----------------------------------*/
     testImplementation "org.junit.jupiter:junit-jupiter-api:$junit_jupiter_version"
     testImplementation "org.junit.jupiter:junit-jupiter-engine:$junit_jupiter_version"
+    testImplementation "org.junit.jupiter:junit-jupiter-params:$junit_jupiter_version"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher:$junit_jupiter_version"
 }
 

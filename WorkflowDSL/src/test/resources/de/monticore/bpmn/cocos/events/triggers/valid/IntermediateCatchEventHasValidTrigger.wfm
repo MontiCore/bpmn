@@ -9,7 +9,7 @@ process IntermediateCatchEventHasValidTrigger {
   signal sig:Contract;
 
   //event E1 catch message:msg;
-  event E2 catch timer [on 19-11-2018 at 23:55];
+  event E2 catch timer [on 2018-11-19T23:55Z];
   event E3 catch when [true];
   //event E4 catch signal:sig;
   //event E5 catch one { message:msg, signal:sig };

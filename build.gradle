@@ -104,7 +104,7 @@ subprojects {
  */
 tasks.register('buildBPMN') {
     group = "build"
-    description = "Builds the whole BPMN project, i.e. BpmnXML, TimerConditions, WorkflowCLI and WorkflowDSL"
+    description = "Builds the whole BPMN project, i.e. WorkflowCLI, WorkflowConformance and WorkflowDSL"
     dependsOn(
             ":WorkflowCLI:build",
             ":WorkflowConformance:build",

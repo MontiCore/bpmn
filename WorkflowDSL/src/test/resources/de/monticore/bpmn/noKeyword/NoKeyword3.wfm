@@ -6,7 +6,7 @@ process NoKeyword3{
   store data:String;
 
   start event send throw;
-  end event timer timer [ at 12:54 ];
+  end event timer timer [ on 12:54 ];
 
   service task store
     while [ false ] max 10;
