@@ -192,3 +192,10 @@ data in the script:
 ```shell
 java -jar WorkflowCLI/target/libs/BPMN.jar -i WorkflowEngine/examples/OrderToDeliveryWorkflow.wfm -path WorkflowEngine/examples -x WorkflowEngine/examples/OrderToDeliveryWorkflow.script
 ```
+
+The project contains a second engine, the
+[process engine](WorkflowEngine/src/main/java/de/monticore/bpmn/workflow/engine/ProcessEngine.md).
+It executes the same models with an
+[interpreter on the MontiCore interpreter framework](WorkflowDSL/src/main/java/de/monticore/bpmn/workflow/interpreter/ProcessInterpreter.md)
+and keeps the state of its instances as objects of a class diagram. It is a
+library for applications; the tool does not use it.

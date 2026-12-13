@@ -18,7 +18,9 @@ that walks the AST in every step and keeps the state of an instance in
 `BPMNState`. Both execute the same BPMN token game and report the same
 messages; the tests of this package compare them step by step. The
 [Workflow engine](../../../../../../../../../WorkflowEngine/src/main/java/de/monticore/bpmn/engine/WorkflowEngine.md)
-uses `BPMNInterpreter`, it does not use this package yet.
+uses `BPMNInterpreter`, the
+[process engine](../../../../../../../../../WorkflowEngine/src/main/java/de/monticore/bpmn/workflow/engine/ProcessEngine.md)
+uses this package.
 
 ## Usage
 
@@ -254,5 +256,6 @@ gradle :WorkflowDSL:test --tests "de.monticore.bpmn.workflow.interpreter.*"
 * [BPMNInterpreter](../../interpreter/BPMNInterpreter.java)
 * [Workflow language](../../../../../../grammars/de/monticore/bpmn/Workflow.md)
 * [Workflow engine](../../../../../../../../../WorkflowEngine/src/main/java/de/monticore/bpmn/engine/WorkflowEngine.md)
+* [Process engine](../../../../../../../../../WorkflowEngine/src/main/java/de/monticore/bpmn/workflow/engine/ProcessEngine.md)
 * [MontiCore Interpreter documentation](https://github.com/MontiCore/monticore/blob/dev/monticore-runtime/src/main/java/de/monticore/interpreter/Interpreter.md)
 * [Project root: MontiCore @github](https://github.com/MontiCore/monticore)
