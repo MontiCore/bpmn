@@ -233,23 +233,25 @@ public class ProcessEngineTimerJobTest extends AbstractProcessEngineTest {
     assertEquals(utc(START.plus(Duration.ofHours(36))), deadlines(engine).get(0).getDueAt());
   }
   
+  protected static final String FRAGILE = """
+      process Fragile {
+        data ready : boolean;
+        start event Start;
+        event Later catch timer [after PT1H];
+        split xor Ready;
+        task Go;
+        task Never;
+        end event Done;
+        Start -> Later -> Ready;
+        Ready -> [ready] Go -> Done;
+        Ready -> [ready && !ready] Never -> Done;
+      }
+      """;
+  
   @Test
   public void testADeadlineThatFailsIsRetriedAndThenKept() {
     final ProcessEngine engine = engineAt(START);
-    engine.deploy("""
-        process Fragile {
-          data ready : boolean;
-          start event Start;
-          event Later catch timer [after PT1H];
-          split xor Ready;
-          task Go;
-          task Never;
-          end event Done;
-          Start -> Later -> Ready;
-          Ready -> [ready] Go -> Done;
-          Ready -> [ready && !ready] Never -> Done;
-        }
-        """);
+    engine.deploy(FRAGILE);
     final BPMNInstance instance = engine.start("Fragile", Map.of("ready", false));
     final Instant later = START.plus(Duration.ofHours(1));
     
@@ -268,6 +270,36 @@ public class ProcessEngineTimerJobTest extends AbstractProcessEngineTest {
     engine.triggerEvent(instance.getInstanceId(), "Later");
     assertEquals(List.of("Go"), engine.getEnabledSignals(instance.getInstanceId()));
     assertTrue(deadlines(engine).isEmpty());
+  }
+  
+  /**
+   * The number of attempts, stated as a number: a deadline is tried three times, as the
+   * description of the engine says. The other tests take the number from
+   * {@link ProcessEngine#DEFAULT_RETRIES}, so they hold for every value of that constant.
+   */
+  @Test
+  public void testADeadlineIsTriedThreeTimes() {
+    final ProcessEngine engine = engineAt(START);
+    engine.deploy(FRAGILE);
+    final String id = engine.start("Fragile", Map.of("ready", false)).getInstanceId();
+    final Instant later = START.plus(Duration.ofHours(1));
+    assertEquals(3, deadlines(engine, id).get(0).getRetries());
+    assertTrue(deadlines(engine, id).get(0).isExecutable());
+    
+    // a call tries the deadline as long as fewer than three attempts have failed; the calls after
+    // that leave it alone: they take no retry and add no entry to the log
+    final List<Integer> retries = new ArrayList<>();
+    final List<Long> failedSteps = new ArrayList<>();
+    for (int call = 1; call <= 5; call++) {
+      assertTrue(engine.executeDueDeadlines(later).isEmpty());
+      retries.add(deadlines(engine, id).get(0).getRetries());
+      failedSteps.add(trail(engine, id).stream().filter("STEP_FAILED Later"::equals).count());
+    }
+    assertEquals(List.of(2, 1, 0, 0, 0), retries);
+    assertEquals(List.of(1L, 2L, 3L, 3L, 3L), failedSteps);
+    assertFalse(deadlines(engine, id).get(0).isExecutable());
+    assertTrue(deadlines(engine, id).get(0).getFailure().orElse("").contains("0xWFM9208"));
+    assertEquals(3, ProcessEngine.DEFAULT_RETRIES);
   }
   
   @Test
