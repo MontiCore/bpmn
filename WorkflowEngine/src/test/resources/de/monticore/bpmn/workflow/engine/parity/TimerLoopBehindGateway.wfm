@@ -1,0 +1,20 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.engine.parity;
+
+/* An exclusive event based gateway in a loop in front of two timers that are due at the same time and a message. The timer that wins leads straight back to the gateway, which arms both timers again in the same step: the timer that lost is then armed with a new due date while its old one is still among the timers that were due when the call began. */
+process TimerLoopBehindGateway {
+  message reply : String;
+
+  start event Start;
+  merge xor Again;
+  split receive first Wait;
+  event Whiskey catch timer [after PT2H];
+  event Delta catch timer [after PT2H];
+  event Reply catch message reply;
+  end event Done;
+
+  Start -> Again -> Wait;
+  Wait -> Whiskey -> Again;
+  Wait -> Delta -> Again;
+  Wait -> Reply -> Done;
+}

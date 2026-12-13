@@ -1,0 +1,29 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.engine.parity;
+
+/* Timers that occur more than once: a boundary timer that is limited to three occurrences, one without a limit, one at a time of day, and a waiting event with a repeating timer. */
+process TimersRepeating {
+  start event Start;
+  split and Fork;
+  task Work {
+    boundary event Thrice catch noninterrupt timer [3 times every PT1H];
+    boundary event Daily catch noninterrupt timer [every P1D];
+    boundary event Noon catch noninterrupt timer [at 12:00];
+    boundary event GiveUp catch timer [after P7D];
+  }
+  event Tick catch timer [2 times every PT2H];
+  task AfterThrice;
+  task AfterDaily;
+  task AfterNoon;
+  task AfterTick;
+  task AfterGiveUp;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> Work -> Done;
+  Fork -> Tick -> AfterTick -> Done;
+  Thrice -> AfterThrice -> Done;
+  Daily -> AfterDaily -> Done;
+  Noon -> AfterNoon -> Done;
+  GiveUp -> AfterGiveUp -> Done;
+}

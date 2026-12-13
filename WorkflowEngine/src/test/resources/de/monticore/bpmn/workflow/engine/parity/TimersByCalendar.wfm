@@ -1,0 +1,28 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.engine.parity;
+
+/* Timers by the calendar: a cron expression on a boundary event and on a waiting event, a time of day that has already passed when its timer is armed (the clock of the comparison starts at 08:00), and a repeating timer with a start. */
+process TimersByCalendar {
+  start event Start;
+  split and Fork;
+  task Work {
+    boundary event Hourly catch noninterrupt timer [cron "0 0 * * * ?"];
+    boundary event Shift catch noninterrupt timer [start on 2026-01-02 at 09:00, 2 times every PT6H];
+    boundary event GiveUp catch timer [after P10D];
+  }
+  event Early catch timer [at 07:30];
+  task Between;
+  event Nightly catch timer [cron "0 30 2 * * ?"];
+  task AfterHourly;
+  task AfterShift;
+  task AfterNightly;
+  task AfterGiveUp;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> Work -> Done;
+  Fork -> Early -> Between -> Nightly -> AfterNightly -> Done;
+  Hourly -> AfterHourly -> Done;
+  Shift -> AfterShift -> Done;
+  GiveUp -> AfterGiveUp -> Done;
+}

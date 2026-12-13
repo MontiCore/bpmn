@@ -1,0 +1,72 @@
+/* (c) https://github.com/MontiCore/monticore */
+import java.time.LocalDateTime;
+
+classdiagram BPMNState {
+
+  /** A deployed version of a process model. */
+  class BPMNDefinition {
+    String processName;
+    int version;
+    String source;
+    LocalDateTime deployedAt;
+  }
+
+  enum BPMNStatus { ACTIVE, COMPLETED, TERMINATED, FAILED; }
+
+  /** A process instance. */
+  class BPMNInstance {
+    String instanceId;
+    BPMNStatus status;
+    Optional<String> failure;
+    LocalDateTime createdAt;
+    LocalDateTime updatedAt;
+  }
+
+  enum BPMNTokenKind { FLOW, ACTIVITY, EVENT; }
+
+  /** Where an instance stands: on a sequence flow, in a running activity, at a waiting event. */
+  class BPMNToken {
+    BPMNTokenKind kind;
+    String element;
+    int number;
+    int iterations;
+  }
+
+  /** The value of a data object of an instance. */
+  class BPMNValue {
+    String name;
+    Optional<Boolean> booleanVal;
+    Optional<Integer> intVal;
+    Optional<Double> doubleVal;
+    Optional<String> stringVal;
+  }
+
+  enum BPMNLogKind {
+    INSTANCE_STARTED, ACTIVITY_STARTED, ACTIVITY_ENDED, ACTIVITY_CANCELLED, EVENT_OCCURRED,
+    INSTANCE_COMPLETED, INSTANCE_TERMINATED, INSTANCE_FAILED, STEP_FAILED;
+  }
+
+  /** What happened in an instance. */
+  class BPMNLogEntry {
+    int number;
+    BPMNLogKind kind;
+    String element;
+    String detail;
+    LocalDateTime occurredAt;
+  }
+
+  /** A timer an instance waits for. */
+  class BPMNDeadline {
+    String event;
+    LocalDateTime dueAt;
+    int occurrence;
+    int retries;
+    Optional<String> failure;
+  }
+
+  association bpmnInstanceDefinition BPMNInstance -> (definition) BPMNDefinition [1];
+  composition bpmnInstanceTokens BPMNInstance -> (tokens) BPMNToken [*];
+  composition bpmnInstanceValues BPMNInstance -> (values) BPMNValue [*];
+  composition bpmnInstanceLog BPMNInstance -> (log) BPMNLogEntry [*];
+  composition bpmnInstanceDeadlines BPMNInstance -> (deadlines) BPMNDeadline [*];
+}

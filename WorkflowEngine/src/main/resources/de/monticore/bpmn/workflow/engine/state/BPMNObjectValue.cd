@@ -1,0 +1,15 @@
+/* (c) https://github.com/MontiCore/monticore */
+
+/**
+ * The reference of a value to an object of the application, in its general form. The classes
+ * of the engine are the union of BPMNState and this diagram: a class that both diagrams declare
+ * has the attributes of both. An application that generates its persistence leaves this diagram
+ * out and contributes a diagram of its own instead that adds one typed reference per class of
+ * the application to BPMNValue (for example an association from BPMNValue to LeaveRequest with
+ * the role leaveRequestVal).
+ */
+classdiagram BPMNObjectValue {
+  class BPMNValue {
+    Optional<Object> objectVal;
+  }
+}
