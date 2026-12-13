@@ -1,0 +1,16 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K12: compensation boundary event with handler and a throwing compensation event: the handler never starts, the boundary event cannot be triggered (0xWFM9210, 0xWFM9207). */
+process K12BoundaryCompensation {
+  start event Start;
+  task Book {
+    boundary event Undo catch compensate Book with Cancel;
+  }
+  task Cancel;
+  task Pay;
+  event Revert throw compensate Book;
+  end event Done;
+
+  Start -> Book -> Pay -> Revert -> Done;
+}

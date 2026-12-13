@@ -1,0 +1,25 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Two start events that wait for their trigger: the one that occurs first starts the instance,
+ * the other one is disarmed. The flow then passes a throwing event, a catching event and an
+ * event without a trigger.
+ */
+process StartEvents {
+  message orderPlaced : String;
+  message orderConfirmed : String;
+
+  start event ByMessage catch message orderPlaced;
+  start event ByTimer catch timer [after P1D];
+  merge xor Begin;
+  task Handle;
+  event Confirm throw message orderConfirmed;
+  event Pause catch timer [after P2D];
+  event Milestone;
+  end event Done;
+
+  ByMessage -> Begin;
+  ByTimer -> Begin;
+  Begin -> Handle -> Confirm -> Pause -> Milestone -> Done;
+}

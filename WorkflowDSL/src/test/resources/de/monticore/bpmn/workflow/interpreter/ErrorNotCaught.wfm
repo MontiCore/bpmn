@@ -1,0 +1,49 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * An error end event in the inner sub-process that no level catches: the boundary event of the
+ * inner sub-process catches another error, the one of the outer sub-process has several
+ * triggers. Both levels are interrupted and the instance ends abnormally, with it the
+ * multi-instance task beside the sub-processes.
+ */
+process ErrorNotCaught {
+  data valid : boolean;
+  error invalidInput : String;
+  error otherError : String;
+  message note : String;
+
+  start event Start;
+  split and Fork;
+  task Beside count 2;
+  event Pause catch timer [after PT1H];
+  subprocess Outer {
+    start event OuterBegin;
+    subprocess Inner {
+      start event InnerBegin;
+      task Check;
+      split xor Result;
+      end event Fine;
+      end event Invalid throw error invalidInput;
+
+      InnerBegin -> Check -> Result;
+      Result -> [valid] Fine;
+      Result -> [_] Invalid;
+
+      boundary event OnOther catch error otherError;
+    }
+    end event OuterEnd;
+
+    OuterBegin -> Inner -> OuterEnd;
+    Inner.OnOther -> OuterEnd;
+
+    boundary event OnAny catch one { error invalidInput, message note };
+  }
+  end event Done;
+
+  Start -> Fork;
+  Fork -> Beside -> Done;
+  Fork -> Pause -> Done;
+  Fork -> Outer -> Done;
+  Outer.OnAny -> Done;
+}

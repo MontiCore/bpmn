@@ -1,0 +1,29 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A start event without a trigger next to one with a trigger: the first one starts the instance,
+ * the second one never waits. Behind them two catching events that begin to wait in another
+ * order than the one they are declared in.
+ */
+process MixedStartEvents {
+  message orderPlaced : String;
+  message released : String;
+
+  start event Plain;
+  start event ByMessage catch message orderPlaced;
+  event Late catch message released;
+  event Early catch timer [after P1D];
+  merge xor Begin;
+  split and Fork;
+  merge and Sync;
+  task Prepare;
+  end event Done;
+
+  Plain -> Begin;
+  ByMessage -> Begin;
+  Begin -> Fork;
+  Fork -> Prepare -> Late -> Sync;
+  Fork -> Early -> Sync;
+  Sync -> Done;
+}

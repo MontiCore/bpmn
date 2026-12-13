@@ -1,0 +1,47 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A terminate end event inside a sub-process: it ends only that sub-process, which then
+ * completes regularly, with everything inside it, also the sub-process 'Deep' and the
+ * multi-instance task in it, whose completed instances are forgotten. The task beside the
+ * sub-process goes on. 'Earlier' starts before 'Later', which is declared first.
+ */
+process TerminateInSubProcess {
+  start event Start;
+  split and Outside;
+  task Beside;
+  subprocess Search {
+    start event Begin;
+    split and Fork;
+    task Later;
+    task Earlier;
+    event Patience catch timer [after P1D];
+    event Detour;
+    task Find;
+    subprocess Deep {
+      start event DeepStart;
+      task Dig count 3;
+      end event DeepEnd;
+
+      DeepStart -> Dig -> DeepEnd;
+    }
+    end event Found terminate;
+    end event GaveUp;
+
+    Begin -> Fork;
+    Fork -> Earlier -> GaveUp;
+    Fork -> Detour -> Later -> GaveUp;
+    Fork -> Patience -> GaveUp;
+    Fork -> Deep -> GaveUp;
+    Fork -> Find -> Found;
+  }
+  task Report;
+  merge and Sync;
+  end event Done;
+
+  Start -> Outside;
+  Outside -> Beside -> Sync;
+  Outside -> Search -> Report -> Sync;
+  Sync -> Done;
+}

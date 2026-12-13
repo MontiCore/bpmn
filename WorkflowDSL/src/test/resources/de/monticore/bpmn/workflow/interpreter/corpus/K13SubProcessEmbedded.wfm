@@ -1,0 +1,19 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K13: sub-process with inner nodes: it is executed inside, completes on its own and cannot be completed from outside (0xWFM9211). */
+process K13SubProcessEmbedded {
+  start event Start;
+  subprocess Validate {
+    start event Begin;
+    task CheckData;
+    task CheckSignature;
+    end event Passed;
+
+    Begin -> CheckData -> CheckSignature -> Passed;
+  }
+  task After;
+  end event Done;
+
+  Start -> Validate -> After -> Done;
+}

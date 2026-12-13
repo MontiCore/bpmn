@@ -1,0 +1,35 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K23: lanes, also nested: they only group nodes; start event, sub-process and a task with boundary event lie in lanes, the flows cross them. */
+process K23Lanes {
+  message withdrawn : String;
+
+  lane Company {
+    lane Office {
+      start event Received;
+      task Register {
+        boundary event Withdrawn catch message withdrawn;
+      }
+    }
+    lane Warehouse {
+      subprocess Deliver {
+        start event Begin;
+        task Pick;
+        task Drive;
+        end event Arrived;
+
+        Begin -> Pick -> Drive -> Arrived;
+      }
+      task Archive;
+    }
+  }
+  lane Customer {
+    task Confirm;
+    end event Done;
+    end event Dropped;
+  }
+
+  Received -> Register -> Deliver -> Confirm -> Archive -> Done;
+  Withdrawn -> Dropped;
+}

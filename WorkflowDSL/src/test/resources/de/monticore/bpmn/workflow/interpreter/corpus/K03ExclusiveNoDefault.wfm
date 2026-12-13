@@ -1,0 +1,20 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K03: exclusive split without default flow: the first true condition wins, none true loses the token (0xWFM9208). */
+process K03ExclusiveNoDefault {
+  data n : int;
+
+  start event Start;
+  task Measure;
+  split xor Decision;
+  task Big;
+  task Huge;
+  merge xor Join;
+  end event Done;
+
+  Start -> Measure -> Decision;
+  Decision -> [n > 10] Big -> Join;
+  Decision -> [n > 20] Huge -> Join;
+  Join -> Done;
+}

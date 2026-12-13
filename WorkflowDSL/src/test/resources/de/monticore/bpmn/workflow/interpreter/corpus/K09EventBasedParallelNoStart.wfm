@@ -1,0 +1,26 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K09: level without start event: a parallel event based gateway without incoming flow starts on its own and starts both receive tasks. */
+process K09EventBasedParallelNoStart {
+  message ping : String;
+  message pong : String;
+  operation takePing(in ping);
+  operation takePong(in pong);
+
+  receive task T1 {
+    webservice = ##unspecified;
+    operation = takePing;
+    message = ping;
+  }
+  receive task T2 {
+    webservice = ##unspecified;
+    operation = takePong;
+    message = pong;
+  }
+  split receive all G1;
+  task After;
+
+  G1 -> { T1; T2; };
+  T1 -> After;
+}

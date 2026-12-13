@@ -1,0 +1,30 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K12: boundary events on a task: non-interrupting and interrupting timer, message, conditional and multiple triggers; a non-interrupting one occurs repeatedly and piles up tokens. */
+process K12BoundaryOnTask {
+  data n : int;
+  message stop : String;
+
+  start event Start;
+  task Approve {
+    boundary event Remind catch noninterrupt timer [after PT1H];
+    boundary event Timeout catch timer [after P3D];
+    boundary event Stopped catch message stop;
+    boundary event Limit catch when [n > 5];
+    boundary event Mixed catch noninterrupt one { message stop, timer [after PT2H] };
+  }
+  task SendReminder;
+  task Escalate;
+  task Note;
+  end event Granted;
+  end event Reminded;
+  end event Escalated;
+
+  Start -> Approve -> Granted;
+  Remind -> SendReminder -> Reminded;
+  Timeout -> Escalate -> Escalated;
+  Stopped -> Escalated;
+  Limit -> Escalated;
+  Mixed -> Note -> Reminded;
+}

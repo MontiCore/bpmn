@@ -1,0 +1,15 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K10: two start events without trigger (one written with 'catch'): both occur at instantiation, in model order. */
+process K10TwoPlainStarts {
+  start event S2;
+  start event S1 catch;
+  task A;
+  task B;
+  end event E1;
+  end event E2;
+
+  S1 -> A -> E1;
+  S2 -> B -> E2;
+}

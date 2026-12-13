@@ -1,0 +1,36 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A receive task that follows two exclusive event based gateways and races with an event at each
+ * of them. The CoCos reject a second incoming flow at such a node (0xWFM5011); the interpreter
+ * executes the model. The task takes the token of the first gateway, the token of the second one
+ * waits in front of it while it is running.
+ */
+process EventBasedTwoGateways {
+  message ping : String;
+  operation takePing(in ping);
+
+  start event Start;
+  split and Fork;
+  split receive first Race;
+  split receive first Second;
+  receive task Hear {
+    webservice = ##unspecified;
+    operation = takePing;
+    message = ping;
+  }
+  event Bored catch timer [after PT1H];
+  event Tired catch timer [after PT2H];
+  task Answer;
+  task Leave;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> Race;
+  Fork -> Second;
+  Race -> Hear -> Answer -> Done;
+  Race -> Bored -> Leave -> Done;
+  Second -> Hear;
+  Second -> Tired -> Leave;
+}

@@ -1,0 +1,28 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Call activities: the called process is not instantiated, the environment completes them like
+ * a task. They have boundary events and loop markers like any activity; the interrupting
+ * boundary event of 'Charge' cancels it with its completed instance.
+ */
+process CallActivity {
+  error cardFailed : String;
+
+  start event Start;
+  call-activity Delegate calls CallActivity;
+  call-activity Charge calls CallActivity count 2 sequential {
+    boundary event Failed catch error cardFailed;
+    boundary event Slow catch noninterrupt timer [after PT1H];
+  }
+  call-activity Notify calls CallActivity count 2 sequential;
+  task Apologize;
+  task Nudge;
+  end event Done;
+  end event Sorry;
+  end event Nudged;
+
+  Start -> Delegate -> Charge -> Notify -> Done;
+  Failed -> Apologize -> Sorry;
+  Slow -> Nudge -> Nudged;
+}

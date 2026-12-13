@@ -1,0 +1,12 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K01: plain sequence; every signal other than the running task is refused (0xWFM9204, 0xWFM9205). */
+process K01Sequence {
+  start event Start;
+  task Prepare;
+  task Ship;
+  end event Done;
+
+  Start -> Prepare -> Ship -> Done;
+}

@@ -1,0 +1,28 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K08: order probe: exclusive event based gateway with a receive task and two events; the winner cancels resp. disarms the others. */
+process K08EventBasedReceiveTask {
+  message call : String;
+  signal alarm : String;
+  operation takeCall(in call);
+
+  start event Start;
+  split receive first Wait;
+  event Alarm catch signal alarm;
+  event TooLate catch timer [after P1D];
+  receive task GetCall {
+    webservice = ##unspecified;
+    operation = takeCall;
+    message = call;
+  }
+  task Talk;
+  task GiveUp;
+  task Flee;
+  end event Done;
+
+  Start -> Wait;
+  Wait -> GetCall -> Talk -> Done;
+  Wait -> TooLate -> GiveUp -> Done;
+  Wait -> Alarm -> Flee -> Done;
+}

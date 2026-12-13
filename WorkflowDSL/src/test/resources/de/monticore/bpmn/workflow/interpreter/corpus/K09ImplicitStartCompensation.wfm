@@ -1,0 +1,13 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K09: level without start event: the compensation handler has no incoming flow but does not start on its own; the compensation boundary event cannot be triggered (0xWFM9210). */
+process K09ImplicitStartCompensation {
+  task Book {
+    boundary event Undo catch compensate Book with Cancel;
+  }
+  task Cancel;
+  task Pay;
+
+  Book -> Pay;
+}

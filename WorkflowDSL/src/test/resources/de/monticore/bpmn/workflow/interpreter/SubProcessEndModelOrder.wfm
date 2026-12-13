@@ -1,0 +1,30 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Two sub-processes whose inner flows have ended in the same step, like in SubProcessEndOrder,
+ * but here the one that is declared first also started first. It ends first.
+ */
+process SubProcessEndModelOrder {
+  start event Start;
+  split and Fork;
+  subprocess First {
+    start event FirstStart;
+    end event FirstEnd;
+
+    FirstStart -> FirstEnd;
+  }
+  subprocess Second {
+    start event SecondStart;
+    end event SecondEnd;
+
+    SecondStart -> SecondEnd;
+  }
+  task AfterFirst;
+  task AfterSecond;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> First -> AfterFirst -> Done;
+  Fork -> Second -> AfterSecond -> Done;
+}

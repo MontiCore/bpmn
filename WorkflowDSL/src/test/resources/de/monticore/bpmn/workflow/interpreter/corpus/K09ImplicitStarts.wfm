@@ -1,0 +1,24 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K09: level without start event: gateways and tasks without incoming flow start in model order; the exclusive split may lose its token (0xWFM9208) before the rest starts. */
+process K09ImplicitStarts {
+  data n : int;
+
+  split xor Choose;
+  split and Both;
+  task Big;
+  task Huge;
+  task Left;
+  task Right;
+  task Alone {
+    boundary event Late catch timer [after PT1H];
+  }
+  task Cleanup;
+
+  Choose -> [n > 10] Big;
+  Choose -> [n > 20] Huge;
+  Both -> Left;
+  Both -> Right;
+  Late -> Cleanup;
+}

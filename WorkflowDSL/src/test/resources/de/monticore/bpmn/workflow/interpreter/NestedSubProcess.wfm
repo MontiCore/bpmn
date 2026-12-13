@@ -1,0 +1,50 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A sub-process in a sub-process, with a task of the same name on every level. 'Inner' waits for
+ * one of its start events, 'Loose' has no start event, so its tasks without incoming flow start
+ * on their own, and nothing starts in 'Idle', which therefore ends in the step it starts in.
+ */
+process NestedSubProcess {
+  message byMail : String;
+
+  start event Start;
+  subprocess Outer {
+    start event OuterStart;
+    task Check;
+    subprocess Inner {
+      start event Mail catch message byMail;
+      start event Late catch timer [after P1D];
+      task Check;
+      end event InnerEnd;
+
+      Mail -> Check;
+      Late -> Check;
+      Check -> InnerEnd;
+    }
+    subprocess Loose {
+      task Left;
+      task Right;
+      task Last;
+      end event LooseEnd;
+
+      Left -> Last -> LooseEnd;
+      Right -> LooseEnd;
+    }
+    subprocess Idle {
+      task Ping;
+      task Pong;
+
+      Ping -> Pong;
+      Pong -> Ping;
+    }
+    end event OuterEnd;
+
+    OuterStart -> Check -> Inner -> Loose -> Idle -> OuterEnd;
+  }
+  task Check;
+  end event Done;
+
+  Start -> Outer -> Check -> Done;
+}

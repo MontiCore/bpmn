@@ -1,0 +1,19 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K24: a cycle through a task whose 'while' condition is false: the skipped task passes its token on and the step does not stabilize (0xWFM9203). */
+process K24LivelockSkippedLoop {
+  data busy : boolean;
+  data done : boolean;
+
+  start event Start;
+  task Enter;
+  merge xor M;
+  task Idle while [busy];
+  split xor S;
+  end event End;
+
+  Start -> Enter -> M -> Idle -> S;
+  S -> [done] End;
+  S -> [_] M;
+}

@@ -1,0 +1,38 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A task with three boundary events: a timer that does not interrupt it, a message that
+ * interrupts it and a compensation event, which the interpreter refuses. The task passes its
+ * token on along conditional flows with a default flow.
+ */
+process BoundaryEvents {
+  data urgent : boolean;
+  data amount : int;
+  message cancelled : String;
+
+  start event Start;
+  task Work {
+    boundary event Reminder catch noninterrupt timer [after P1D];
+    boundary event Cancelled catch message cancelled;
+    boundary event Undo catch compensate Work with Revert;
+  }
+  task Revert;
+  task Remind;
+  task Fast;
+  task Extra;
+  task Slow;
+  task CleanUp;
+  merge xor Join;
+  end event Done;
+  end event Reminded;
+  end event Stopped;
+
+  Start -> Work;
+  Work -> [urgent] Fast -> Join;
+  Work -> [amount > 100] Extra -> Join;
+  Work -> [_] Slow -> Join;
+  Join -> Done;
+  Reminder -> Remind -> Reminded;
+  Cancelled -> CleanUp -> Stopped;
+}

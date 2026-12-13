@@ -1,0 +1,33 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A sub-process whose inner flow gets stuck: a token rests in front of a merge that waits for a
+ * branch that never comes. The token keeps the sub-process active although nothing is running or
+ * waiting inside it. Only the boundary event gets the instance on; it removes the token.
+ */
+process StuckSubProcess {
+  message rescue : String;
+
+  start event Start;
+  subprocess Stuck {
+    start event Begin;
+    task Only;
+    task Ghost;
+    merge and Both;
+    end event Never;
+
+    Begin -> Only -> Both;
+    Ghost -> Both;
+    Both -> Never;
+
+    boundary event Rescue catch message rescue;
+  }
+  task After;
+  task Recover;
+  end event Done;
+  end event Recovered;
+
+  Start -> Stuck -> After -> Done;
+  Stuck.Rescue -> Recover -> Recovered;
+}

@@ -1,0 +1,20 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.failing;
+
+/*
+ * The loop condition of 'First' assigns to 'text'. If it cannot be evaluated because 'source' has
+ * no value, 'text' counts as assigned from then on although it holds nothing. 'Each' takes its
+ * number of instances from that data object. The process has no start event, so both tasks are
+ * evaluated when the instance starts, although the first one already failed.
+ */
+process AssignedCollectionWithoutValue {
+  data source : String;
+  data text : String;
+
+  task First while [(text = source) == "a"];
+  task Each count text;
+  task After;
+
+  First -> After;
+  Each -> After;
+}

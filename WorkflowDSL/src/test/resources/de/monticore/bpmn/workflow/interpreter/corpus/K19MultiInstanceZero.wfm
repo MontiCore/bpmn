@@ -1,0 +1,13 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K19: multi-instance task with the count zero: it is skipped without a trace entry and passes its token on. */
+process K19MultiInstanceZero {
+  start event Start;
+  task Before;
+  task Never count 0;
+  task After;
+  end event Done;
+
+  Start -> Before -> Never -> After -> Done;
+}

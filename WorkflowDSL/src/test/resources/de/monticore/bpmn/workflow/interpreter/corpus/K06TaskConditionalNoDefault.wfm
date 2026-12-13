@@ -1,0 +1,17 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K06: two conditional flows leaving a task without default: both may be taken, none loses the token (0xWFM9208). */
+process K06TaskConditionalNoDefault {
+  data n : int;
+
+  start event Start;
+  task Decide;
+  task Big;
+  task Huge;
+  end event Done;
+
+  Start -> Decide;
+  Decide -> [n > 10] Big -> Done;
+  Decide -> [n > 20] Huge -> Done;
+}

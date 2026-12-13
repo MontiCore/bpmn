@@ -1,0 +1,20 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K23: an inline exclusive event based gateway is not checked by the front end: behind it two plain tasks (one multi-instance), a catching event and a throwing event race; whatever is signalled first cancels resp. disarms the others, the throwing event just passes. */
+process K23InlineEventSplitOddTargets {
+  message payment : String;
+
+  start event Start;
+  event Paid catch message payment;
+  event Noted;
+  task Call count 2 sequential;
+  task Mail;
+  task Ship;
+  task Visit;
+  task File;
+  end event Done;
+
+  Start -> split receive first -> { Paid -> Ship; Call -> Visit; Mail -> Visit; Noted -> File; }
+    -> merge xor -> Done;
+}

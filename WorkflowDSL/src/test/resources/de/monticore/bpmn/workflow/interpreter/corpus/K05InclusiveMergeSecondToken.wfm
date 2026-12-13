@@ -1,0 +1,32 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K05: order probe: an inclusive merge that is reached three times over one branch: it decides whether to wait by looking at where the other tokens, running tasks and waiting events can still go. */
+process K05InclusiveMergeSecondToken {
+  start event Start;
+  split and Fork;
+  event Left;
+  event Middle;
+  event Right;
+  merge xor Collect;
+  task Work;
+  task Side;
+  merge ior Join;
+  task After;
+  split and Spread;
+  task P;
+  task Q;
+  merge and Gather;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> Left -> Collect;
+  Fork -> Middle -> Collect;
+  Fork -> Right -> Collect;
+  Collect -> Work -> Join;
+  Fork -> Side -> Join;
+  Join -> After -> Spread;
+  Spread -> P -> Gather;
+  Spread -> Q -> Gather;
+  Gather -> Done;
+}

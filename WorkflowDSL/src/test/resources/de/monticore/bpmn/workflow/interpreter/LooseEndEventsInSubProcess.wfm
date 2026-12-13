@@ -1,0 +1,40 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * End events without incoming flow in sub-processes without start events. The CoCos reject such
+ * events. The interpreter executes them like every node without incoming flow when the
+ * sub-process starts: the terminate event cancels what started before it, the error interrupts
+ * the sub-process, and the nodes behind them start nevertheless.
+ */
+process LooseEndEventsInSubProcess {
+  error oops : String;
+
+  start event Start;
+  subprocess Stopped {
+    task BeforeStop;
+    end event Stop terminate;
+    task AfterStop;
+    end event StoppedEnd;
+
+    BeforeStop -> StoppedEnd;
+    AfterStop -> StoppedEnd;
+  }
+  subprocess Broken {
+    task BeforeError;
+    end event Break throw error oops;
+    task AfterError;
+    end event BrokenEnd;
+
+    BeforeError -> BrokenEnd;
+    AfterError -> BrokenEnd;
+
+    boundary event OnOops catch error oops;
+  }
+  task Repair;
+  end event Done;
+  end event Repaired;
+
+  Start -> Stopped -> Broken -> Done;
+  Broken.OnOops -> Repair -> Repaired;
+}

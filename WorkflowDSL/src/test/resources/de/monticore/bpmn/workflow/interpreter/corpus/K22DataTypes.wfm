@@ -1,0 +1,31 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K22: data objects of the types int, boolean, double and String and a data store in conditions; any of them may have no value (0xWFM9214). */
+process K22DataTypes {
+  data amount : int;
+  data approved : boolean;
+  data ratio : double;
+  data code : String;
+  store stock : int;
+
+  start event Start;
+  split ior Options;
+  task ByAmount;
+  task ByFlag;
+  task ByRatio;
+  task ByCode;
+  task ByStock;
+  task Otherwise;
+  merge ior Join;
+  end event Done;
+
+  Start -> Options;
+  Options -> [amount > 100 && amount < 1000] ByAmount -> Join;
+  Options -> [approved || !approved] ByFlag -> Join;
+  Options -> [ratio >= 0.5] ByRatio -> Join;
+  Options -> [code == "abc"] ByCode -> Join;
+  Options -> [stock + amount == 12] ByStock -> Join;
+  Options -> [_] Otherwise -> Join;
+  Join -> Done;
+}

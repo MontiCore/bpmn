@@ -1,0 +1,33 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K05: order probe: inclusive split and merge inside a loop; the merge waits for a catching event and for a boundary exit on the way to it. */
+process K05InclusiveLoop {
+  data a : boolean;
+  data b : boolean;
+  data again : boolean;
+  signal go : String;
+
+  start event Start;
+  merge xor Entry;
+  split ior Options;
+  task TaskA {
+    boundary event Skip catch timer [after PT1H];
+  }
+  event Wait catch signal go;
+  task TaskB;
+  task TaskC;
+  task Late;
+  merge ior Join;
+  split xor Repeat;
+  end event Done;
+
+  Start -> Entry -> Options;
+  Options -> [a] TaskA -> Join;
+  Options -> [b] Wait -> TaskB -> Join;
+  Options -> [_] TaskC -> Join;
+  Skip -> Late -> Join;
+  Join -> Repeat;
+  Repeat -> [again] Entry;
+  Repeat -> [_] Done;
+}

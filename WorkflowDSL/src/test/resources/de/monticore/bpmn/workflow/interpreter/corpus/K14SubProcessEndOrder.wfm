@@ -1,0 +1,28 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K14: order probe: two sub-processes that have ended in the same step are completed in the order in which they started (Second, First), not in model order. */
+process K14SubProcessEndOrder {
+  start event Start;
+  split and Fork;
+  subprocess First {
+    start event FirstBegin;
+    end event FirstEnd;
+
+    FirstBegin -> FirstEnd;
+  }
+  subprocess Second {
+    start event SecondBegin;
+    end event SecondEnd;
+
+    SecondBegin -> SecondEnd;
+  }
+  event Detour;
+  task AfterFirst;
+  task AfterSecond;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> Second -> AfterSecond -> Done;
+  Fork -> Detour -> First -> AfterFirst -> Done;
+}

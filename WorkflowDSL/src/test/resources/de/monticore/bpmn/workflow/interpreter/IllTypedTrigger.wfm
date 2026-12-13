@@ -1,0 +1,19 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A model that does not pass the CoCos: the condition of the conditional event does not type. The
+ * token game does not evaluate that condition. An application that evaluates it gets what the
+ * type check reports about it.
+ */
+process IllTypedTrigger {
+  data amount : int;
+  data which : boolean;
+
+  start event Start;
+  task Work;
+  event Watch catch when [amount && which];
+  end event Done;
+
+  Start -> Work -> Watch -> Done;
+}

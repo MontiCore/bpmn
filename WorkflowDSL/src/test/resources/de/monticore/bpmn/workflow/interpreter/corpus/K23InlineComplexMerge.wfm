@@ -1,0 +1,14 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K23: complex gateways written inline: the split takes every enabled flow, the merge waits for all its incoming flows (an inline gateway cannot carry a number of activations). */
+process K23InlineComplexMerge {
+  data both : boolean;
+
+  start event Start;
+  task A;
+  task B;
+  end event Done;
+
+  Start -> split complex [true] -> { A; [both] B; } -> merge complex [both] -> Done;
+}

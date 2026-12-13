@@ -1,0 +1,24 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K15: error end event on the level of the process: nothing can catch it, the instance fails while a task runs and an event waits. */
+process K15ErrorOnProcessLevel {
+  data fine : boolean;
+  error broken : String;
+
+  start event Start;
+  split and Fork;
+  event Pause catch timer [after PT1H];
+  task Beside;
+  task Work;
+  split xor Result;
+  end event Done;
+  end event Broken throw error broken;
+
+  Start -> Fork;
+  Fork -> Beside -> Done;
+  Fork -> Pause -> Done;
+  Fork -> Work -> Result;
+  Result -> [fine] Done;
+  Result -> [_] Broken;
+}

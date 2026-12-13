@@ -1,0 +1,37 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * An exclusive event based gateway with a receive task and two events, reached again through a
+ * loop. Whatever is signalled first wins and cancels resp. disarms the others. The receive task
+ * has two instances: the others lose when its first instance is completed.
+ */
+process EventBasedGateway {
+  data retry : boolean;
+  message call : String;
+  signal alarm : String;
+  operation takeCall(in call);
+
+  start event Start;
+  merge xor Entry;
+  split receive first Wait;
+  receive task GetCall count 2 sequential {
+    webservice = ##unspecified;
+    operation = takeCall;
+    message = call;
+  }
+  event Alarm catch signal alarm;
+  event TooLate catch timer [after P1D];
+  task Talk;
+  task Flee;
+  split xor Retry;
+  end event Done;
+  end event GivenUp;
+
+  Start -> Entry -> Wait;
+  Wait -> GetCall -> Talk -> Done;
+  Wait -> Alarm -> Flee -> Done;
+  Wait -> TooLate -> Retry;
+  Retry -> [retry] Entry;
+  Retry -> [_] GivenUp;
+}

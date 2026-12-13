@@ -1,0 +1,16 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K19: multi-instance task whose collection names no data object at all (the front end accepts it): always 0xWFM9212, the task is skipped and the step stops with the token behind it. */
+process K19MultiInstanceUnknownCollection {
+  start event Start;
+  split and Fork;
+  task Beside;
+  task Each count nothing;
+  task After;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> Beside -> Done;
+  Fork -> Each -> After -> Done;
+}

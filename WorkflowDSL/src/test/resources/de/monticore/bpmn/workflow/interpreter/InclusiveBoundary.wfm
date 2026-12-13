@@ -1,0 +1,46 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * An inclusive merge that two activities can reach through their boundary events only: the task
+ * 'Watch' and the sub-process 'Guard' lead elsewhere when they are completed. As long as one of
+ * them is running, the merge waits. What is running inside the sub-process cannot leave it.
+ */
+process InclusiveBoundary {
+  message alarm : String;
+  message breach : String;
+
+  start event Start;
+  split and Fork;
+  task Quick;
+  task Watch {
+    boundary event Alarm catch message alarm;
+    boundary event Nudge catch noninterrupt timer [after PT1H];
+  }
+  subprocess Guard {
+    start event In;
+    task Patrol;
+    end event Out;
+
+    In -> Patrol -> Out;
+
+    boundary event Breach catch message breach;
+  }
+  task React;
+  task Note;
+  task Repair;
+  merge ior Join;
+  task After;
+  end event Aside;
+  end event Safe;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> Quick -> Join;
+  Fork -> Watch -> Aside;
+  Fork -> Guard -> Safe;
+  Alarm -> React -> Join;
+  Nudge -> Note -> Join;
+  Guard.Breach -> Repair -> Join;
+  Join -> After -> Done;
+}

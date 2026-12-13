@@ -1,0 +1,18 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K19: multi-instance task whose collection is a data object of the type int: always 0xWFM9212 or 0xWFM9213, the task is skipped and the step stops with the token behind it. */
+process K19MultiInstanceNoCollection {
+  data single : int;
+
+  start event Start;
+  split and Fork;
+  task Beside;
+  task One count single;
+  task After;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> Beside -> Done;
+  Fork -> One -> After -> Done;
+}

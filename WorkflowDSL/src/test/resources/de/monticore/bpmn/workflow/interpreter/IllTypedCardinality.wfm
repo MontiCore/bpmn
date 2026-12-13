@@ -1,0 +1,19 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A model that does not pass the CoCos: the numbers of instances are no integers. The
+ * interpreters report that when they evaluate them and skip the tasks. The process has no start
+ * event, so both tasks start on their own although the first one already failed.
+ */
+process IllTypedCardinality {
+  data flag : boolean;
+  data ratio : double;
+
+  task First count [flag] parallel;
+  task Second count [ratio] sequential;
+  task After;
+
+  First -> After;
+  Second -> After;
+}

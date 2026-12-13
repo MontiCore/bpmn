@@ -1,0 +1,14 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K18: standard loop 'while' with maximum: skipped if the condition is false at the start, at most three iterations. */
+process K18LoopWhileMax {
+  data n : int;
+
+  start event Start;
+  task Work while [n > 0] max 3;
+  task After;
+  end event Done;
+
+  Start -> Work -> After -> Done;
+}

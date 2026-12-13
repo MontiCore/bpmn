@@ -1,0 +1,16 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A task with a standard loop that is checked after an iteration: it is entered whatever its
+ * condition says and repeats until the condition holds, four times at most.
+ */
+process LoopUntilMax {
+  data ok : boolean;
+
+  start event Start;
+  task Retry until [ok] max 4;
+  end event Done;
+
+  Start -> Retry -> Done;
+}

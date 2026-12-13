@@ -1,0 +1,13 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K18: standard loop 'while' without maximum: repeats as long as the condition holds. */
+process K18LoopWhileNoMax {
+  data busy : boolean;
+
+  start event Start;
+  task Spin while [busy];
+  end event Done;
+
+  Start -> Spin -> Done;
+}

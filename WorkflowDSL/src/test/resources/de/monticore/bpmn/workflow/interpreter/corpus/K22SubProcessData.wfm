@@ -1,0 +1,23 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K22: a data object declared inside a sub-process is a variable of the interpreter like one of the process: it has no value until the environment sets it (0xWFM9214). */
+process K22SubProcessData {
+  start event Start;
+  subprocess Local {
+    data inner : boolean;
+
+    start event Begin;
+    split xor Check;
+    task Yes;
+    task No;
+    end event Ended;
+
+    Begin -> Check;
+    Check -> [inner] Yes -> Ended;
+    Check -> [_] No -> Ended;
+  }
+  end event Done;
+
+  Start -> Local -> Done;
+}

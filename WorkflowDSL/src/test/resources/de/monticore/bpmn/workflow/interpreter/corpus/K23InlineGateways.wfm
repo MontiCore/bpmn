@@ -1,0 +1,21 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K23: inline gateways: inclusive, exclusive with conditions and parallel, each as split and as merge; they have generated names and come last in the node order. */
+process K23InlineGateways {
+  data fast : boolean;
+
+  start event Start;
+  task A;
+  task B;
+  task C;
+  task Quick;
+  task Slow;
+  task Left;
+  task Right;
+  end event Done;
+
+  Start -> split ior -> { A; B; C; } -> merge ior
+    -> split xor -> { [fast] Quick; [_] Slow; } -> merge xor
+    -> split and -> { Left; Right; } -> merge and -> Done;
+}

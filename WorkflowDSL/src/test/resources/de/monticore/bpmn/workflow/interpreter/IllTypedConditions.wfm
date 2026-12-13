@@ -1,0 +1,29 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A model that does not pass the CoCos: one condition is no boolean, another one does not type
+ * at all. The interpreters report both when they evaluate the conditions.
+ */
+process IllTypedConditions {
+  data which : boolean;
+  data amount : int;
+
+  start event Start;
+  split xor Which;
+  split xor NotBoolean;
+  split xor NotTyped;
+  task Yes;
+  task No;
+  end event Done;
+
+  Start -> Which;
+  Which -> [which] NotBoolean;
+  Which -> [_] NotTyped;
+  NotBoolean -> [amount + 1] Yes;
+  NotBoolean -> [_] No;
+  NotTyped -> [amount && which] Yes;
+  NotTyped -> [_] No;
+  Yes -> Done;
+  No -> Done;
+}

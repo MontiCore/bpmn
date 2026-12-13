@@ -1,0 +1,21 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A model that does not pass the CoCos: the number of instances of 'Second' is a text. The loop
+ * condition of 'First' assigns to 'text'. If it cannot be evaluated because 'source' has no value,
+ * 'text' counts as assigned from then on although it holds nothing, and the expression that is
+ * only this data object has no value at all. The process has no start event, so both tasks are
+ * evaluated when the instance starts, although the first one already failed.
+ */
+process AssignedWithoutValue {
+  data source : String;
+  data text : String;
+
+  task First while [(text = source) == "a"];
+  task Second count [text] parallel;
+  task After;
+
+  First -> After;
+  Second -> After;
+}

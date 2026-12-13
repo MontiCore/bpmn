@@ -1,0 +1,28 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K11: every kind of intermediate event in one chain: catching message, signal, condition, timer and multiple triggers; throwing signal, escalation, compensation, multiple and none. */
+process K11IntermediateEvents {
+  data n : int;
+  message go : String;
+  signal sig : String;
+  escalation esc : String;
+
+  start event Start;
+  task Book;
+  event Go catch message go;
+  event Heard catch signal sig;
+  event Enough catch when [n > 3];
+  event Later catch timer [after PT1H];
+  event Any catch one { message go, signal sig };
+  event Each catch all { message go, signal sig };
+  event Tell throw signal sig;
+  event Raise throw escalation esc;
+  event Both throw all { message go, signal sig };
+  event Reached;
+  event Undo throw compensate Book;
+  end event Done throw signal sig;
+
+  Start -> Book -> Go -> Heard -> Enough -> Later -> Any -> Each
+    -> Tell -> Raise -> Both -> Reached -> Undo -> Done;
+}

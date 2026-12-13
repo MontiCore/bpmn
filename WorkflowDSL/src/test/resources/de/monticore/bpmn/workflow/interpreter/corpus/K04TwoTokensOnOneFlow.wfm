@@ -1,0 +1,23 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K04: order probe: an exclusive merge passes three tokens onto one flow; two of them wait while the event is armed, one waits on the next flow while the task runs. */
+process K04TwoTokensOnOneFlow {
+  signal go : String;
+
+  start event Start;
+  split and Fork;
+  event Left;
+  event Middle;
+  event Right;
+  merge xor Join;
+  event Gate catch signal go;
+  task Work;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> Left -> Join;
+  Fork -> Middle -> Join;
+  Fork -> Right -> Join;
+  Join -> Gate -> Work -> Done;
+}

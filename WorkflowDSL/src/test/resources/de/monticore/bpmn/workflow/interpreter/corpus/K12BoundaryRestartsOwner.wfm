@@ -1,0 +1,13 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K12: an interrupting boundary event whose flow leads back to its own task: the task is cancelled and started again within one step. */
+process K12BoundaryRestartsOwner {
+  start event Start;
+  task Attempt {
+    boundary event Retry catch timer [after PT1H];
+  }
+  end event Done;
+  Start -> Attempt -> Done;
+  Retry -> Attempt;
+}

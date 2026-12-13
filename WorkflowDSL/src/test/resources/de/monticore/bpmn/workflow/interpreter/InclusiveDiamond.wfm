@@ -1,0 +1,37 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * An inclusive merge next to a branch that never leads to it. That branch splits and joins
+ * again, so the search for a way from the task 'Sort' to the merge comes to the same node twice.
+ */
+process InclusiveDiamond {
+  data a : boolean;
+  data b : boolean;
+
+  start event Start;
+  split and Fork;
+  split ior Options;
+  task TaskA;
+  task TaskB;
+  merge ior Join;
+  task After;
+  task Sort;
+  split and Twice;
+  task Left;
+  task Right;
+  merge and Both;
+  end event Done;
+  end event Sorted;
+
+  Start -> Fork;
+  Fork -> Options;
+  Fork -> Sort -> Twice;
+  Options -> [a] TaskA -> Join;
+  Options -> [b] TaskB -> Join;
+  Options -> [_] After;
+  Join -> After -> Done;
+  Twice -> Left -> Both;
+  Twice -> Right -> Both;
+  Both -> Sorted;
+}

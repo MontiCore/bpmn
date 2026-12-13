@@ -1,0 +1,28 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K22: conditions that assign to data objects: the target counts as having a value from the first look at the expression, the right side may still read a data object without value. */
+process K22ConditionAssigns {
+  data tries : int;
+  data amount : int;
+  data total : int;
+  data seen : boolean;
+
+  start event Start;
+  merge xor Again;
+  task Try;
+  split xor Check;
+  split xor Sum;
+  task Large;
+  task Little;
+  merge xor Join;
+  end event Done;
+
+  Start -> Again -> Try -> Check;
+  Check -> [(tries = tries + 1) > 2] Sum;
+  Check -> [_] Again;
+  Sum -> [(total = amount + tries) > 10] Large -> Join;
+  Sum -> [(seen = true) && total > 100] Large -> Join;
+  Sum -> [_] Little -> Join;
+  Join -> Done;
+}

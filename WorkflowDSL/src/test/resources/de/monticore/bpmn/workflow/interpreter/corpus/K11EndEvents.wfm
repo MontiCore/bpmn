@@ -1,0 +1,22 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K11: end events with message, escalation, compensation and multiple triggers: each only occurs and consumes its token. */
+process K11EndEvents {
+  message bye : String;
+  escalation late : String;
+
+  start event Start;
+  split and Fork;
+  task Book;
+  end event Sent throw message bye;
+  end event Escalated throw escalation late;
+  end event Undone throw compensate Book;
+  end event Several throw all { message bye, escalation late };
+
+  Start -> Fork;
+  Fork -> Book -> Sent;
+  Fork -> Escalated;
+  Fork -> Undone;
+  Fork -> Several;
+}

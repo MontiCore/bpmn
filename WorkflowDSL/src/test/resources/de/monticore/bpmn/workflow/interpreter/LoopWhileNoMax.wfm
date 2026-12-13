@@ -1,0 +1,17 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A task with a standard loop without a maximum: it repeats as long as its condition holds. A
+ * condition that does not hold when the task is to start skips the task.
+ */
+process LoopWhileNoMax {
+  data busy : boolean;
+
+  start event Start;
+  task Poll while [busy];
+  task After;
+  end event Done;
+
+  Start -> Poll -> After -> Done;
+}

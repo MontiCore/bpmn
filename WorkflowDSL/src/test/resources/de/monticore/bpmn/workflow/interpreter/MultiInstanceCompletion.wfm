@@ -1,0 +1,17 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A multi-instance task with a completion condition: once it holds, the remaining instances are
+ * not needed anymore. The events that the task would throw for its instances are not thrown.
+ */
+process MultiInstanceCompletion {
+  data enough : boolean;
+  signal told : String;
+
+  start event Start;
+  task Ask count 5 sequential until [enough] ( signal told first );
+  end event Done;
+
+  Start -> Ask -> Done;
+}

@@ -1,0 +1,15 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K06: default flows without a conditional flow beside them: next to a plain flow both get a token, a default flow alone is simply taken. */
+process K06DefaultWithoutCondition {
+  start event Start;
+  task Decide;
+  task Usually;
+  task Always;
+  task Only;
+  end event Done;
+  Start -> Decide;
+  Decide -> [_] Usually -> Done;
+  Decide -> Always -> [_] Only -> Done;
+}

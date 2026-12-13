@@ -1,0 +1,25 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Conditions where the interpreter does not evaluate them: on the outgoing flows of a parallel
+ * split and of a merge. Every flow gets its token, and the data objects need no value. The task
+ * behind the merge has a default flow and no other one, which is simply taken.
+ */
+process ConditionsIgnored {
+  data left : boolean;
+  data never : boolean;
+
+  start event Start;
+  split and Fork;
+  task A;
+  task B;
+  merge ior Join;
+  task After;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> [left] A -> Join;
+  Fork -> [!left] B -> Join;
+  Join -> [never] After -> [_] Done;
+}

@@ -1,0 +1,16 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K23: an exclusive event based gateway written inline: it behaves like the named one, the event that occurs disarms the other. */
+process K23InlineEventSplit {
+  message payment : String;
+
+  start event Start;
+  event Paid catch message payment;
+  event Expired catch timer [after P7D];
+  task Ship;
+  task Cancel;
+  end event Done;
+
+  Start -> split receive first -> { Paid -> Ship; Expired -> Cancel; } -> merge xor -> Done;
+}

@@ -1,0 +1,38 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * An inclusive split and an inclusive merge inside a loop. The merge waits for a task, for a
+ * catching event on the way to a task and for the task behind a boundary event. Because of the
+ * loop it also waits for what is behind it: a token there can come back to its other branches.
+ */
+process InclusiveLoop {
+  data a : boolean;
+  data b : boolean;
+  data again : boolean;
+  signal go : String;
+
+  start event Start;
+  merge xor Entry;
+  split ior Options;
+  task TaskA {
+    boundary event Skip catch noninterrupt timer [after PT1H];
+  }
+  event Wait catch signal go;
+  task TaskB;
+  task TaskC;
+  task Late;
+  merge ior Join;
+  task Review;
+  split xor Repeat;
+  end event Done;
+
+  Start -> Entry -> Options;
+  Options -> [a] TaskA -> Join;
+  Options -> [b] Wait -> TaskB -> Join;
+  Options -> [_] TaskC -> Join;
+  Skip -> Late -> Join;
+  Join -> Review -> Repeat;
+  Repeat -> [again] Entry;
+  Repeat -> [_] Done;
+}

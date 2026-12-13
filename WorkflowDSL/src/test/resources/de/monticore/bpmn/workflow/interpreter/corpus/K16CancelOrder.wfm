@@ -1,0 +1,50 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K16: order probe: inside a sub-process Earlier starts before Later and FastTimer is armed before SlowTimer, against the model order; then a boundary event, a terminate or an error cancels them. */
+process K16CancelOrder {
+  message abort : String;
+  signal open : String;
+  error oops : String;
+
+  start event Start;
+  subprocess Work {
+    start event Begin;
+    split and Fork;
+    task Later;
+    task Earlier;
+    event SlowTimer catch timer [after P2D];
+    event FastTimer catch timer [after P1D];
+    event Gate catch signal open;
+    split and More;
+    task Kill;
+    task Break;
+    merge and Sync;
+    end event Finished;
+    end event Stop terminate;
+    end event Broken throw error oops;
+
+    Begin -> Fork;
+    Fork -> Earlier -> Sync;
+    Fork -> FastTimer -> Finished;
+    Fork -> Gate -> More;
+    More -> Later -> Sync;
+    More -> SlowTimer -> Finished;
+    Fork -> Kill -> Stop;
+    Fork -> Break -> Broken;
+    Sync -> Finished;
+
+    boundary event OnOops catch error oops;
+    boundary event Abort catch message abort;
+  }
+  task After;
+  task Fix;
+  task CleanUp;
+  end event Done;
+  end event Rejected;
+  end event Aborted;
+
+  Start -> Work -> After -> Done;
+  Work.OnOops -> Fix -> Rejected;
+  Work.Abort -> CleanUp -> Aborted;
+}

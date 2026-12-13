@@ -1,0 +1,33 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K17: terminate end event inside a sub-process: only the sub-process is cancelled and then completes regularly; the task beside it goes on. */
+process K17TerminateInSubProcess {
+  start event Start;
+  split and Outside;
+  task Beside;
+  event Pause catch timer [after PT1H];
+  subprocess Search {
+    start event Begin;
+    split and Fork;
+    task LookLeft;
+    task LookRight;
+    event Patience catch timer [after P1D];
+    end event Found terminate;
+    end event GaveUp;
+
+    Begin -> Fork;
+    Fork -> LookLeft -> Found;
+    Fork -> LookRight -> Found;
+    Fork -> Patience -> GaveUp;
+  }
+  task Report;
+  merge and Sync;
+  end event Done;
+
+  Start -> Outside;
+  Outside -> Beside -> Sync;
+  Outside -> Pause -> Sync;
+  Outside -> Search -> Report -> Sync;
+  Sync -> Done;
+}

@@ -1,0 +1,21 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K04: order probe: a parallel merge with two tokens on one incoming flow consumes one token per flow: the second token stays behind and the instance never ends. */
+process K04ParallelMergeSecondToken {
+  start event Start;
+  split and Fork;
+  event Left;
+  event Right;
+  merge xor Collect;
+  task Slow;
+  merge and Join;
+  task After;
+  end event Done;
+  Start -> Fork;
+  Fork -> Left -> Collect;
+  Fork -> Right -> Collect;
+  Collect -> Join;
+  Fork -> Slow -> Join;
+  Join -> After -> Done;
+}

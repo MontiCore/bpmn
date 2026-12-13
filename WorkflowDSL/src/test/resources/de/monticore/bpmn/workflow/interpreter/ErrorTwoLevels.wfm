@@ -1,0 +1,53 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * An error end event in the inner sub-process. The boundary event of the inner sub-process
+ * catches another error, so the error passes on to the outer sub-process, whose boundary event
+ * catches it. Both levels are interrupted from the inside out.
+ */
+process ErrorTwoLevels {
+  data valid : boolean;
+  error invalidInput : String;
+  error otherError : String;
+
+  start event Start;
+  subprocess Outer {
+    start event OuterBegin;
+    split and Fork;
+    task Watch;
+    event Pause catch timer [after PT1H];
+    subprocess Inner {
+      start event InnerBegin;
+      split and InnerFork;
+      task Record;
+      task Check;
+      split xor Result;
+      end event Fine;
+      end event Invalid throw error invalidInput;
+
+      InnerBegin -> InnerFork;
+      InnerFork -> Record -> Fine;
+      InnerFork -> Check -> Result;
+      Result -> [valid] Fine;
+      Result -> [_] Invalid;
+
+      boundary event OnOther catch error otherError;
+    }
+    end event OuterEnd;
+
+    OuterBegin -> Fork;
+    Fork -> Watch -> OuterEnd;
+    Fork -> Pause -> OuterEnd;
+    Fork -> Inner -> OuterEnd;
+    Inner.OnOther -> OuterEnd;
+
+    boundary event OnInvalid catch error invalidInput;
+  }
+  task Fix;
+  end event Done;
+  end event Rejected;
+
+  Start -> Outer -> Done;
+  Outer.OnInvalid -> Fix -> Rejected;
+}

@@ -1,0 +1,24 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K18: order probe: a task that repeats by its loop marker keeps its place among the running activities, a task that is restarted through a gateway loop moves to the end; a terminate end event then cancels them in that order. */
+process K18RepeatKeepsPosition {
+  data ok : boolean;
+  start event Start;
+  split and Fork;
+  merge xor Again;
+  task Restarting;
+  split xor Check;
+  task Looping until [ok] max 3;
+  task Beside;
+  task Kill;
+  end event Done;
+  end event Stop terminate;
+  Start -> Fork;
+  Fork -> Again -> Restarting -> Check;
+  Check -> [ok] Done;
+  Check -> [_] Again;
+  Fork -> Looping -> Done;
+  Fork -> Beside -> Done;
+  Fork -> Kill -> Stop;
+}

@@ -1,0 +1,26 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Tokens that rest on several flows at once. Every 'Tick' while 'Remind' is running leaves a
+ * token in front of it, every 'Tock' while 'Hold' is waiting leaves one in front of it, and what
+ * passed 'Hold' rests in front of the merge, which waits for 'Work'. A flow keeps its place among
+ * the flows with tokens when it gets another token. The tasks start in another order than they
+ * are declared in.
+ */
+process TokenOrder {
+  task Remind;
+  start event Start;
+  task Work {
+    boundary event Tick catch noninterrupt timer [after P1D];
+    boundary event Tock catch noninterrupt timer [after P2D];
+  }
+  event Hold catch timer [after P3D];
+  merge and Sync;
+  end event Done;
+  end event Reminded;
+
+  Start -> Work -> Sync -> Done;
+  Tick -> Remind -> Reminded;
+  Tock -> Hold -> Sync;
+}

@@ -1,0 +1,25 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A terminate end event on the level of the process: it ends the instance although other
+ * branches are still active, also the multi-instance task 'Earlier', whose completed instances
+ * are forgotten. 'Earlier' starts before 'Later', which is declared first.
+ */
+process TerminateEvent {
+  start event Start;
+  split and Fork;
+  task Later;
+  task Earlier count 3;
+  event Pause catch timer [after PT1H];
+  event Detour;
+  task Short;
+  end event Done;
+  end event Stop terminate;
+
+  Start -> Fork;
+  Fork -> Earlier -> Done;
+  Fork -> Detour -> Later -> Done;
+  Fork -> Pause -> Done;
+  Fork -> Short -> Stop;
+}

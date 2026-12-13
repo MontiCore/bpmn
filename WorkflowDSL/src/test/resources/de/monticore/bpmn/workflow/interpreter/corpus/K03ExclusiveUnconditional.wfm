@@ -1,0 +1,19 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K03: exclusive split with a conditional and a plain outgoing flow and no default: the plain flow counts as enabled and is taken when the condition before it is false. */
+process K03ExclusiveUnconditional {
+  data n : int;
+
+  start event Start;
+  split xor Decision;
+  task Big;
+  task Plain;
+  merge xor Join;
+  end event Done;
+
+  Start -> Decision;
+  Decision -> [n > 10] Big -> Join;
+  Decision -> Plain -> Join;
+  Join -> Done;
+}

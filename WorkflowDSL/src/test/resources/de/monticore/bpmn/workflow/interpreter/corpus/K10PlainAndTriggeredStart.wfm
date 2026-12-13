@@ -1,0 +1,17 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K10: a start event without trigger next to one with a trigger: only the plain one occurs, the other is never armed (0xWFM9205 if signalled). */
+process K10PlainAndTriggeredStart {
+  message letter : String;
+
+  start event ByLetter catch message letter;
+  start event Plain;
+  task Read;
+  task Work;
+  end event Done;
+
+  ByLetter -> Read -> Work;
+  Plain -> Work;
+  Work -> Done;
+}

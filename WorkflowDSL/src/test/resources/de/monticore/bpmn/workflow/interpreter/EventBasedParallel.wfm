@@ -1,0 +1,22 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Parallel event based gateways, written into the flow: behind the split both events have to
+ * occur, none of them cancels the other, and the merge waits for both branches.
+ */
+process EventBasedParallel {
+  message ping : String;
+  message pong : String;
+
+  start event Start;
+  event Ping catch message ping;
+  event Pong catch message pong;
+  task After;
+  end event Done;
+
+  Start -> split receive all -> {
+    Ping;
+    Pong;
+  } -> merge receive all -> After -> Done;
+}

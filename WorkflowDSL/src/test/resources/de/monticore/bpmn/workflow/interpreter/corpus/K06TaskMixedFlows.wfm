@@ -1,0 +1,19 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K06: a task with a plain, a conditional and a default outgoing flow: the plain one is always taken, the default one unless the condition holds. */
+process K06TaskMixedFlows {
+  data urgent : boolean;
+
+  start event Start;
+  task Decide;
+  task Always;
+  task Urgent;
+  task Normal;
+  end event Done;
+
+  Start -> Decide;
+  Decide -> Always -> Done;
+  Decide -> [urgent] Urgent -> Done;
+  Decide -> [_] Normal -> Done;
+}

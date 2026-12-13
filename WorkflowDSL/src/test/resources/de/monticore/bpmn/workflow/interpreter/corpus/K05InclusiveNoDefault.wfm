@@ -1,0 +1,21 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K05: inclusive split without default flow: every true condition is taken, none true loses the token (0xWFM9208); the inclusive merge passes on what arrives. */
+process K05InclusiveNoDefault {
+  data a : boolean;
+  data b : boolean;
+
+  start event Start;
+  task Before;
+  split ior Options;
+  task TaskA;
+  task TaskB;
+  merge ior Join;
+  end event Done;
+
+  Start -> Before -> Options;
+  Options -> [a] TaskA -> Join;
+  Options -> [b] TaskB -> Join;
+  Join -> Done;
+}

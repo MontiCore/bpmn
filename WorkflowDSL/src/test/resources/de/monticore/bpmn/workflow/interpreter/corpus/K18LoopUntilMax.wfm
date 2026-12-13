@@ -1,0 +1,13 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K18: standard loop 'until' with maximum: runs at least once, repeats until the condition holds, at most five iterations (a data object without value makes it repeat). */
+process K18LoopUntilMax {
+  data shiny : boolean;
+
+  start event Start;
+  task Polish until [shiny] max 5;
+  end event Done;
+
+  Start -> Polish -> Done;
+}

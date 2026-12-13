@@ -1,0 +1,14 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K19: multi-instance task with completion condition and implicit event behaviour: the condition ends it early, the events are not thrown (0xWFM9223). */
+process K19MultiInstanceCompletion {
+  data enough : boolean;
+  signal told : String;
+
+  start event Start;
+  task Ask count 5 sequential until [enough] ( signal told first );
+  end event Done;
+
+  Start -> Ask -> Done;
+}

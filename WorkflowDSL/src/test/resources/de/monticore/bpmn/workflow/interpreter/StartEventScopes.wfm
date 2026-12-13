@@ -1,0 +1,43 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Start events with a trigger in two sub-processes that are running at once, next to an event
+ * that waits on the level of the process. A start event that occurs disarms the other start
+ * events of its own sub-process only.
+ */
+process StartEventScopes {
+  message a : String;
+  message b : String;
+
+  start event Start;
+  split and Fork;
+  event Hold catch timer [after P1D];
+  subprocess First {
+    start event ByA catch message a;
+    start event ByB catch message b;
+    task Work;
+    end event WorkDone;
+
+    ByA -> Work;
+    ByB -> Work;
+    Work -> WorkDone;
+  }
+  subprocess Second {
+    start event OnA catch message a;
+    start event OnB catch message b;
+    task Job;
+    end event JobDone;
+
+    OnA -> Job;
+    OnB -> Job;
+    Job -> JobDone;
+  }
+  task After;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> Hold -> Done;
+  Fork -> First -> After -> Done;
+  Fork -> Second -> Done;
+}

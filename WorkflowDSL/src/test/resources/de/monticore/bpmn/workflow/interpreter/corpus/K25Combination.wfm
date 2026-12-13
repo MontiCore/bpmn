@@ -1,0 +1,58 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K25: combination: lanes, a loop over an exclusive merge, a sub-process with error and message boundary events, a multi-instance task, an inclusive split and merge, a non-interrupting boundary timer. */
+process K25Combination {
+  data valid : boolean;
+  data express : boolean;
+  data fragile : boolean;
+  data reviewers : int;
+  error invalidInput : String;
+  message withdrawn : String;
+
+  lane Clerk {
+    start event Submitted;
+    merge xor Entry;
+    task Fill {
+      boundary event Deadline catch noninterrupt timer [after P14D];
+    }
+    task Remind;
+    task Fix;
+  }
+  lane System {
+    subprocess Validate {
+      start event Begin;
+      task CheckData;
+      split xor Result;
+      end event Passed;
+      end event Invalid throw error invalidInput;
+
+      Begin -> CheckData -> Result;
+      Result -> [valid] Passed;
+      Result -> [_] Invalid;
+
+      boundary event OnInvalid catch error invalidInput;
+      boundary event Withdrawn catch message withdrawn;
+    }
+    split ior Extras;
+    task BookCourier;
+    task AddPadding;
+    task Standard;
+    merge ior ExtrasDone;
+  }
+  lane Reviewer {
+    task Review count [reviewers] sequential;
+    end event Accepted;
+    end event Reminded;
+    end event Dropped;
+  }
+
+  Submitted -> Entry -> Fill -> Validate -> Review -> Extras;
+  Extras -> [express] BookCourier -> ExtrasDone;
+  Extras -> [fragile] AddPadding -> ExtrasDone;
+  Extras -> [_] Standard -> ExtrasDone;
+  ExtrasDone -> Accepted;
+  Validate.OnInvalid -> Fix -> Entry;
+  Validate.Withdrawn -> Dropped;
+  Deadline -> Remind -> Reminded;
+}

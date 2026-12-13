@@ -1,0 +1,32 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Conditions at the flows of tasks and of an exclusive split, without default flows: a token is
+ * lost if no condition holds. The conditions also fail in the ways an expression can fail: a data
+ * object without value, a division by zero.
+ */
+process Conditions {
+  data a : boolean;
+  data b : boolean;
+  data n : int;
+
+  start event Start;
+  task Decide;
+  task OnA;
+  task OnB;
+  task Always;
+  split xor Choice;
+  task High;
+  task Low;
+  event Watch catch when [n > 50];
+  end event Done;
+
+  Start -> Decide;
+  Decide -> [a] OnA -> Done;
+  Decide -> [b] OnB -> Done;
+  Decide -> Always -> Choice;
+  Choice -> [100 / n > 1] High;
+  Choice -> [n < 0] Low -> Watch -> Done;
+  High -> [b] Done;
+}

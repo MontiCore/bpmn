@@ -1,0 +1,42 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K26: combination: a looping sub-process with an exclusive event based gateway, a terminate end event and a message boundary event, beside a parallel task and a parallel merge. */
+process K26Combination {
+  data done : boolean;
+  message offer : String;
+  message abort : String;
+
+  start event Start;
+  split and Fork;
+  task Monitor;
+  subprocess Negotiate until [done] max 3 {
+    start event Begin;
+    split and Both;
+    split receive first Wait;
+    event Offer catch message offer;
+    event Timeout catch timer [after P1D];
+    task Evaluate;
+    task Idle;
+    end event Round;
+    end event Stop terminate;
+
+    Begin -> Both;
+    Both -> Idle -> Round;
+    Both -> Wait;
+    Wait -> Offer -> Evaluate -> Round;
+    Wait -> Timeout -> Stop;
+
+    boundary event Abort catch message abort;
+  }
+  merge and Sync;
+  task Close;
+  end event Done;
+  end event Aborted;
+
+  Start -> Fork;
+  Fork -> Monitor -> Sync;
+  Fork -> Negotiate -> Sync;
+  Sync -> Close -> Done;
+  Negotiate.Abort -> Aborted;
+}

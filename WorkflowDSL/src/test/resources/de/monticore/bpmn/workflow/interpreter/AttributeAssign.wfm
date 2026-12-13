@@ -1,0 +1,23 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+import de.monticore.bpmn.cds.OrderToDelivery.*;
+
+/*
+ * A condition that assigns to an attribute of an object. The front end accepts it. The object is
+ * not the target of the assignment, so the condition needs its value; the evaluation then fails
+ * and the condition counts as false.
+ */
+process AttributeAssign {
+  data order : Order;
+
+  start event Start;
+  split xor Costly;
+  task Insure;
+  task Skip;
+  end event Done;
+
+  Start -> Costly;
+  Costly -> [(order.totalCost = 2.0) > 1.0] Insure -> Done;
+  Costly -> [_] Skip -> Done;
+}

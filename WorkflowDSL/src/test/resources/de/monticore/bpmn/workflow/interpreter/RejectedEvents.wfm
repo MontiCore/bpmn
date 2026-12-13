@@ -1,0 +1,21 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Events that the CoCos reject and the interpreter executes: a boundary event without a trigger
+ * interrupts its task when the environment triggers it, and an end event that is marked as
+ * catching just occurs, it does not wait.
+ */
+process RejectedEvents {
+  message note : String;
+
+  start event Start;
+  task Work {
+    boundary event Bare;
+  }
+  end event Caught catch message note;
+  end event Out;
+
+  Start -> Work -> Caught;
+  Bare -> Out;
+}

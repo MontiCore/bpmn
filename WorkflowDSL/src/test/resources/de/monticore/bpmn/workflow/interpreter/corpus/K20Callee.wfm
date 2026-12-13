@@ -1,0 +1,11 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K20: the process that the call activities of K20Caller refer to; it has to be loaded into the global scope before K20Caller. */
+process K20Callee {
+  start event Start;
+  task Ship;
+  end event Done;
+
+  Start -> Ship -> Done;
+}

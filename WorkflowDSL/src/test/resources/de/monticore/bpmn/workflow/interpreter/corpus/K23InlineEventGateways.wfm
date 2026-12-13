@@ -1,0 +1,17 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K23: inline event based gateways as merges: 'merge receive all' waits for every branch, 'merge receive first' passes every token on; completing the task behind it removes a token that still waits in front of that task (the rule for the losers of an event based split applies to the merge as well). */
+process K23InlineEventGateways {
+  start event Start;
+  task A;
+  task B;
+  task C;
+  task D;
+  task Between;
+  task After;
+  end event Done;
+
+  Start -> split and -> { A; B; } -> merge receive all -> Between
+    -> split and -> { C; D; } -> merge receive first -> After -> Done;
+}

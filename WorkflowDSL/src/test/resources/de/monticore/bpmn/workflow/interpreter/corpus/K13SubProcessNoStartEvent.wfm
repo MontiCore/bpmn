@@ -1,0 +1,18 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K13: sub-process whose level has no start event: every inner node without incoming flow starts, Seal runs once per incoming flow. */
+process K13SubProcessNoStartEvent {
+  start event Start;
+  subprocess Pack {
+    task Wrap;
+    task Label;
+    task Seal;
+
+    Wrap -> Seal;
+    Label -> Seal;
+  }
+  end event Done;
+
+  Start -> Pack -> Done;
+}

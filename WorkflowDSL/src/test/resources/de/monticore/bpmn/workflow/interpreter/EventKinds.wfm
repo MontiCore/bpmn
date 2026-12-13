@@ -1,0 +1,52 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Events of every kind. In a chain: catching message, signal, condition, timer and several
+ * triggers; throwing signal, escalation, compensation and several triggers; an event without a
+ * trigger. Boundary events with a condition and with several triggers. End events that throw a
+ * message, an escalation, a compensation and several triggers, of which one is 'terminate'. The
+ * interpreter evaluates no condition of an event and throws nothing: an event waits for the
+ * environment or just occurs.
+ */
+process EventKinds {
+  data n : int;
+  message go : String;
+  signal sig : String;
+  escalation esc : String;
+
+  start event Start;
+  task Book {
+    boundary event Limit catch when [n > 5];
+    boundary event Mixed catch noninterrupt one { message go, timer [after PT2H] };
+  }
+  event Go catch message go;
+  event Heard catch signal sig;
+  event Enough catch when [n > 3];
+  event Later catch timer [after PT1H];
+  event Any catch one { message go, signal sig };
+  event Each catch all { message go, signal sig };
+  event Tell throw signal sig;
+  event Raise throw escalation esc;
+  event Both throw all { message go, signal sig };
+  event Reached;
+  event Undo throw compensate Book;
+  split and Fork;
+  task Last;
+  task Note;
+  end event Sent throw message go;
+  end event Escalated throw escalation esc;
+  end event Undone throw compensate Book;
+  end event Several throw all { message go, terminate };
+  end event Noted;
+  end event Stopped;
+
+  Start -> Book -> Go -> Heard -> Enough -> Later -> Any -> Each
+    -> Tell -> Raise -> Both -> Reached -> Undo -> Fork;
+  Fork -> Last -> Sent;
+  Fork -> Escalated;
+  Fork -> Undone;
+  Fork -> Several;
+  Limit -> Stopped;
+  Mixed -> Note -> Noted;
+}

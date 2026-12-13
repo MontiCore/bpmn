@@ -1,0 +1,19 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K24: an exclusive split into a parallel merge: the merge waits for a branch that never comes, nothing can be signalled anymore. */
+process K24Deadlock {
+  data left : boolean;
+
+  start event Start;
+  split xor Choose;
+  task A;
+  task B;
+  merge and Join;
+  end event Done;
+
+  Start -> Choose;
+  Choose -> [left] A -> Join;
+  Choose -> [_] B -> Join;
+  Join -> Done;
+}

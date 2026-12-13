@@ -1,0 +1,24 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K20: call activities: plain, with interrupting and non-interrupting boundary events, with a loop marker; each is opaque and completed by the environment (0xWFM9220). */
+process K20Caller {
+  error cardFailed : String;
+
+  start event Start;
+  call-activity DoShipping calls K20Callee;
+  call-activity Charge calls K20Callee {
+    boundary event Failed catch error cardFailed;
+    boundary event Slow catch noninterrupt timer [after PT1H];
+  }
+  call-activity Notify calls K20Callee count 2 sequential;
+  task Apologize;
+  task Nudge;
+  end event Done;
+  end event Sorry;
+  end event Nudged;
+
+  Start -> DoShipping -> Charge -> Notify -> Done;
+  Failed -> Apologize -> Sorry;
+  Slow -> Nudge -> Nudged;
+}

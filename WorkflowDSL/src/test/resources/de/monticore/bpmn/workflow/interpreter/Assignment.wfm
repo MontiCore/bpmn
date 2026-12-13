@@ -1,0 +1,21 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A condition that assigns to a data object: the data object gets its value from the condition,
+ * so it needs none before, and it counts as having a value from then on.
+ */
+process Assignment {
+  data count : int;
+  data limit : int;
+
+  start event Start;
+  merge xor Enter;
+  task Work;
+  split xor Again;
+  end event Done;
+
+  Start -> Enter -> Work -> Again;
+  Again -> [(count = count + 1) < limit] Enter;
+  Again -> [_] Done;
+}

@@ -1,0 +1,40 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K16: interrupting message and non-interrupting timer boundary event on a sub-process that holds a running task, a waiting timer and a resting token. */
+process K16BoundaryOnSubProcess {
+  message abort : String;
+
+  start event Start;
+  split and Outside;
+  task Beside;
+  subprocess Work {
+    start event Begin;
+    split and Fork;
+    task Draft;
+    task Review;
+    event Cooldown catch timer [after P1D];
+    merge and Sync;
+    end event Finished;
+
+    Begin -> Fork;
+    Fork -> Draft -> Sync;
+    Fork -> Review -> Sync;
+    Fork -> Cooldown -> Sync;
+    Sync -> Finished;
+
+    boundary event Remind catch noninterrupt timer [after PT1H];
+    boundary event Abort catch message abort;
+  }
+  task Nudge;
+  task CleanUp;
+  end event Done;
+  end event Nudged;
+  end event Aborted;
+
+  Start -> Outside;
+  Outside -> Beside -> Done;
+  Outside -> Work -> Done;
+  Work.Remind -> Nudge -> Nudged;
+  Work.Abort -> CleanUp -> Aborted;
+}

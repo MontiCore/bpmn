@@ -1,0 +1,41 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A level without start events: the event based gateways have no incoming flow and start on
+ * their own. Behind the exclusive one a task and an event race, behind the parallel one both
+ * receive tasks have to be completed.
+ */
+process EventBasedNoStart {
+  message ping : String;
+  message pong : String;
+  operation takePing(in ping);
+  operation takePong(in pong);
+
+  split receive first Race;
+  split receive all Both;
+  receive task Hear {
+    webservice = ##unspecified;
+    operation = takePing;
+    message = ping;
+  }
+  event Bored catch timer [after PT1H];
+  receive task T1 {
+    webservice = ##unspecified;
+    operation = takePing;
+    message = ping;
+  }
+  receive task T2 {
+    webservice = ##unspecified;
+    operation = takePong;
+    message = pong;
+  }
+  task Answer;
+  task Leave;
+  task After;
+
+  Race -> Hear -> Answer;
+  Race -> Bored -> Leave;
+  Both -> T1 -> After;
+  Both -> T2;
+}

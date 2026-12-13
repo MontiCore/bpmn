@@ -1,0 +1,22 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K07: complex split (like an inclusive split, guard not evaluated) and complex merge (waits for all incoming flows, so it deadlocks if only one branch was taken). */
+process K07ComplexGateway {
+  data n : int;
+
+  start event Start;
+  split complex [n > 100] Pick;
+  task A;
+  task B;
+  task C;
+  merge complex [true] Sync;
+  end event Done;
+  end event Other;
+
+  Start -> Pick;
+  Pick -> [n > 5] A -> Sync;
+  Pick -> [n > 10] B -> Sync;
+  Pick -> [_] C -> Other;
+  Sync -> Done;
+}

@@ -1,0 +1,24 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A model that does not pass the CoCos: a gateway directly behind an exclusive event based
+ * gateway, next to two events. The gateway is no alternative that could lose the race: its token
+ * passes at once, and the event that occurs later cancels neither the gateway nor what is behind
+ * it.
+ */
+process EventBasedGatewayTarget {
+  start event Start;
+  split receive first Wait;
+  event Ping catch timer [after P1D];
+  event Pong catch timer [after P2D];
+  merge xor Join;
+  task After;
+  end event Done;
+
+  Start -> Wait;
+  Wait -> Ping -> Join;
+  Wait -> Pong -> Join;
+  Wait -> Join;
+  Join -> After -> Done;
+}

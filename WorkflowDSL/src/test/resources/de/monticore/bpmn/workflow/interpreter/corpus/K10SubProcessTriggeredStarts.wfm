@@ -1,0 +1,41 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K10: start events with triggers inside two parallel sub-processes: triggering one disarms only the other start events of its own level. */
+process K10SubProcessTriggeredStarts {
+  message byMail : String;
+  message byPhone : String;
+  signal hold : String;
+
+  start event Start;
+  split and Fork;
+  subprocess Intake {
+    start event Mail catch message byMail;
+    start event Phone catch message byPhone;
+    task Register;
+    end event Registered;
+
+    Mail -> Register;
+    Phone -> Register;
+    Register -> Registered;
+  }
+  subprocess Billing {
+    start event Invoice catch message byMail;
+    start event Cash catch message byPhone;
+    task Book;
+    end event Booked;
+
+    Invoice -> Book;
+    Cash -> Book;
+    Book -> Booked;
+  }
+  event Hold catch signal hold;
+  merge and Sync;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> Intake -> Sync;
+  Fork -> Billing -> Sync;
+  Fork -> Hold -> Sync;
+  Sync -> Done;
+}

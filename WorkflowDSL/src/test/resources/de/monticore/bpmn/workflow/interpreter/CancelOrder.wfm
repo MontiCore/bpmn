@@ -1,0 +1,47 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A sub-process that a boundary event interrupts while activities are running and events are
+ * waiting inside it. 'Earlier' starts before 'Later' and 'FastTimer' waits before 'SlowTimer',
+ * each against the order they are declared in. They are cancelled in the order they started.
+ */
+process CancelOrder {
+  message abort : String;
+  signal open : String;
+
+  start event Start;
+  subprocess Work {
+    start event Begin;
+    split and Fork;
+    task Later;
+    task Earlier;
+    event SlowTimer catch timer [after P2D];
+    event FastTimer catch timer [after P1D];
+    event Gate catch signal open;
+    split and More;
+    merge and Sync;
+    end event Finished;
+
+    Begin -> Fork;
+    Fork -> Earlier -> Sync;
+    Fork -> FastTimer -> Finished;
+    Fork -> Gate -> More;
+    More -> Later -> Sync;
+    More -> SlowTimer -> Finished;
+    Sync -> Finished;
+
+    boundary event Abort catch message abort;
+    boundary event Nudge catch noninterrupt timer [after PT1H];
+  }
+  task After;
+  task CleanUp;
+  task Remind;
+  end event Done;
+  end event Aborted;
+  end event Reminded;
+
+  Start -> Work -> After -> Done;
+  Work.Abort -> CleanUp -> Aborted;
+  Work.Nudge -> Remind -> Reminded;
+}

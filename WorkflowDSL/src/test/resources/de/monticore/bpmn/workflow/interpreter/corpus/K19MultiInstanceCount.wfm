@@ -1,0 +1,11 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K19: multi-instance task with a fixed count, sequential: three completions before the token moves on. */
+process K19MultiInstanceCount {
+  start event Start;
+  task Review count 3 sequential;
+  end event Done;
+
+  Start -> Review -> Done;
+}

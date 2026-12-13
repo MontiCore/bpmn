@@ -1,0 +1,51 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Event based gateways that are written into the flows. The front end does not check them, so
+ * anything can follow the exclusive split: an event that waits, an event that just occurs, a
+ * task, a task with two instances and a sub-process race. The merge of the type 'receive all'
+ * waits for every branch, the one of the type 'receive first' passes every token on; completing
+ * the task behind it removes a token that still waits in front of that task.
+ */
+process InlineEventGateways {
+  message payment : String;
+
+  start event Start;
+  event Paid catch message payment;
+  event Noted;
+  task Call count 2 sequential;
+  task Mail;
+  subprocess Visit {
+    start event Arrive;
+    task Talk;
+    event Stay catch timer [after PT1H];
+    split and Fork;
+    end event Depart;
+
+    Arrive -> Fork;
+    Fork -> Talk -> Depart;
+    Fork -> Stay -> Depart;
+  }
+  task A;
+  task B;
+  task C;
+  task D;
+  task Between;
+  task After;
+  end event Done;
+
+  Start -> split receive first -> {
+    Paid;
+    Noted;
+    Call;
+    Mail;
+    Visit;
+  } -> merge xor -> split and -> {
+    A;
+    B;
+  } -> merge receive all -> Between -> split and -> {
+    C;
+    D;
+  } -> merge receive first -> After -> Done;
+}

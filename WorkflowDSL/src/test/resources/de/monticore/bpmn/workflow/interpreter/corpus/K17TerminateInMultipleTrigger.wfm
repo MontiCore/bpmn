@@ -1,0 +1,16 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K17: an end event with multiple triggers of which one is 'terminate': it does not terminate, it only occurs and consumes its token (0xWFM9228); the other task goes on. */
+process K17TerminateInMultipleTrigger {
+  message bye : String;
+  start event Start;
+  split and Fork;
+  task A;
+  task B;
+  end event Stop throw all { message bye, terminate };
+  end event Done;
+  Start -> Fork;
+  Fork -> A -> Stop;
+  Fork -> B -> Done;
+}

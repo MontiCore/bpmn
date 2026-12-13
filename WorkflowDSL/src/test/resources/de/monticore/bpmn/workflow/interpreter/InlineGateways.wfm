@@ -1,0 +1,28 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Gateways that are written into the flows. The process has no start event, so the task without
+ * an incoming flow starts on its own. The parallel merge collects the tokens of its three
+ * branches in the order the branches end.
+ */
+process InlineGateways {
+  data big : boolean;
+
+  task Begin;
+  task Left;
+  task Right;
+  task First;
+  task Second;
+  task Third;
+  task Finish;
+
+  Begin -> split xor -> {
+    [big] Left;
+    [_] Right;
+  } -> merge xor -> split and -> {
+    First;
+    Second;
+    Third;
+  } -> merge and -> Finish;
+}

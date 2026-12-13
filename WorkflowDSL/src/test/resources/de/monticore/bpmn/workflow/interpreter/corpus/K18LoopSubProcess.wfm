@@ -1,0 +1,19 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K18: standard loop on a sub-process: every iteration instantiates the inner flow again. */
+process K18LoopSubProcess {
+  data paid : boolean;
+
+  start event Start;
+  subprocess Pay until [paid] max 3 {
+    start event Begin;
+    task Charge;
+    end event Charged;
+
+    Begin -> Charge -> Charged;
+  }
+  end event Done;
+
+  Start -> Pay -> Done;
+}

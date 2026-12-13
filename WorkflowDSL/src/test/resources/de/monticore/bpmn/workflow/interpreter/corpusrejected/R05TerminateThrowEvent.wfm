@@ -1,0 +1,16 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpusrejected;
+
+/* R05: NOT accepted by the front end (0xWFM2014): an intermediate throwing event with the trigger 'terminate' terminates the instance like a terminate end event and does not pass its token on. */
+process R05TerminateThrowEvent {
+  start event Start;
+  split and Fork;
+  task A;
+  task B;
+  event Stop throw terminate;
+  task Never;
+  end event Done;
+  Start -> Fork;
+  Fork -> A -> Stop -> Never -> Done;
+  Fork -> B -> Done;
+}

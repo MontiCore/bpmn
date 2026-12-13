@@ -1,0 +1,20 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K04: conditions on the outgoing flows of a parallel split and of a merge are not evaluated: every flow gets its token. */
+process K04ConditionsIgnored {
+  data left : boolean;
+  data never : boolean;
+
+  start event Start;
+  split and Fork;
+  task A;
+  task B;
+  merge and Join;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> [left] A -> Join;
+  Fork -> [!left] B -> Join;
+  Join -> [never] Done;
+}

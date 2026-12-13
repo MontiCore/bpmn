@@ -1,0 +1,25 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K14: sub-process in a sub-process with the same task name on every level: qualified names, the inner one ends before the outer one. */
+process K14NestedSubProcess {
+  start event Start;
+  subprocess Outer {
+    start event OuterStart;
+    task Check;
+    subprocess Inner {
+      start event InnerStart;
+      task Check;
+      end event InnerEnd;
+
+      InnerStart -> Check -> InnerEnd;
+    }
+    end event OuterEnd;
+
+    OuterStart -> Check -> Inner -> OuterEnd;
+  }
+  task Check;
+  end event Done;
+
+  Start -> Outer -> Check -> Done;
+}

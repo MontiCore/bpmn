@@ -1,0 +1,15 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K06: conditional flow and default flow leaving a task, written as a flow block. */
+process K06TaskConditionalFlows {
+  data pickedUp : boolean;
+
+  start event Start;
+  task Pack;
+  task HandOver;
+  task Ship;
+  end event Done;
+
+  Start -> Pack -> { [pickedUp] HandOver; [_] Ship; } -> Done;
+}

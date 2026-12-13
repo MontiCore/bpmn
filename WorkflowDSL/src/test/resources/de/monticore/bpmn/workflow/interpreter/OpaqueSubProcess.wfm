@@ -1,0 +1,28 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Sub-processes without inner nodes: the environment completes them like a task. The boundary
+ * events of a sub-process are declared in it and belong to the level around it.
+ */
+process OpaqueSubProcess {
+  message stop : String;
+
+  start event Start;
+  subprocess Outsourced {
+    data note : String;
+    boundary event Stop catch message stop;
+    boundary event Nudge catch noninterrupt timer [after P1D];
+  }
+  transaction Booking;
+  task Follow;
+  task Abort;
+  task Remind;
+  end event Done;
+  end event Aborted;
+  end event Reminded;
+
+  Start -> Outsourced -> Booking -> Follow -> Done;
+  Outsourced.Stop -> Abort -> Aborted;
+  Outsourced.Nudge -> Remind -> Reminded;
+}

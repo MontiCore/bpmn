@@ -1,0 +1,21 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A model that is not sound: as long as the condition holds, an inclusive merge and an inclusive
+ * split pass the token in a circle. Nothing else is active, so the merge never waits.
+ */
+process InclusiveLivelock {
+  data again : boolean;
+
+  start event Start;
+  task Prepare;
+  merge ior Enter;
+  split ior Repeat;
+  task Leave;
+  end event Done;
+
+  Start -> Prepare -> Enter -> Repeat;
+  Repeat -> [again] Enter;
+  Repeat -> [_] Leave -> Done;
+}

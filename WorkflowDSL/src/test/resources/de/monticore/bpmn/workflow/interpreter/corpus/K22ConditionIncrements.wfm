@@ -1,0 +1,21 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K22: conditions with 'tries++' and 'count += 1': the increment reads its data object (0xWFM9214 without value), the compound assignment makes it count as having a value and starts from the default 0. */
+process K22ConditionIncrements {
+  data tries : int;
+  data count : int;
+
+  start event Start;
+  merge xor Again;
+  task Try;
+  split xor Check;
+  split xor More;
+  end event Done;
+
+  Start -> Again -> Try -> Check;
+  Check -> [(count += 1) > 1] More;
+  Check -> [_] Again;
+  More -> [tries++ > 2] Done;
+  More -> [_] Again;
+}

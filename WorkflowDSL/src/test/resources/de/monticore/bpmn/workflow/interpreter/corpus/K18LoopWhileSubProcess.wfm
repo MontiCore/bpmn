@@ -1,0 +1,17 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K18: standard loop 'while' on a sub-process: a false condition (or a data object without value) at the start skips it without instantiating the inner flow, otherwise at most two iterations. */
+process K18LoopWhileSubProcess {
+  data due : boolean;
+  start event Start;
+  subprocess Pay while [due] max 2 {
+    start event Begin;
+    task Charge;
+    end event Charged;
+    Begin -> Charge -> Charged;
+  }
+  task After;
+  end event Done;
+  Start -> Pay -> After -> Done;
+}

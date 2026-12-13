@@ -1,0 +1,20 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A model that is not sound: as long as the condition holds, the gateways pass the token in a
+ * circle without any element that waits for the environment.
+ */
+process Livelock {
+  data again : boolean;
+
+  start event Start;
+  merge xor Enter;
+  split xor Repeat;
+  task Leave;
+  end event Done;
+
+  Start -> Enter -> Repeat;
+  Repeat -> [again] Enter;
+  Repeat -> [_] Leave -> Done;
+}

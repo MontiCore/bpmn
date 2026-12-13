@@ -1,0 +1,13 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/* A task with a standard loop: it repeats while its condition holds, three times at most. */
+process StandardLoop {
+  data more : boolean;
+
+  start event Start;
+  task Work while [more] max 3;
+  end event Done;
+
+  Start -> Work -> Done;
+}

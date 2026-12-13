@@ -1,0 +1,28 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K21: transaction with a cancel end event and a cancel boundary event: executed like a sub-process, the cancel end event only ends its path (0xWFM9221, 0xWFM9226). */
+process K21Transaction {
+  data fine : boolean;
+
+  start event Start;
+  transaction Booking {
+    start event Begin;
+    task Reserve;
+    split xor Ok;
+    end event Booked;
+    end event Cancelled cancel;
+
+    Begin -> Reserve -> Ok;
+    Ok -> [fine] Booked;
+    Ok -> [_] Cancelled;
+
+    boundary event OnCancel cancel;
+  }
+  task Refund;
+  end event Done;
+  end event Refunded;
+
+  Start -> Booking -> Done;
+  Booking.OnCancel -> Refund -> Refunded;
+}

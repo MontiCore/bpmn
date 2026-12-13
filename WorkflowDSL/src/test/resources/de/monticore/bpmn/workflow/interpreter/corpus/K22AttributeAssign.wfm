@@ -1,0 +1,23 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K22: a condition that assigns to an attribute of an object: the front end accepts it, the evaluation always fails (0xWFM9201) and the condition counts as false. */
+import de.monticore.bpmn.cds.OrderToDelivery.*;
+
+process K22AttributeAssign {
+  data order : Order;
+
+  start event Start;
+  split and Fork;
+  task Beside;
+  split xor Costly;
+  task Insure;
+  task Skip;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> Beside -> Done;
+  Fork -> Costly;
+  Costly -> [(order.totalCost = 2.0) > 1.0] Insure -> Done;
+  Costly -> [_] Skip -> Done;
+}

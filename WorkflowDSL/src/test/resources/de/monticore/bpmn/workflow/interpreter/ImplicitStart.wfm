@@ -1,0 +1,30 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A process without start events: every node without an incoming flow starts on its own, be it
+ * a task, a gateway or an event. A task that only compensates another one does not. The CoCos
+ * do not accept an intermediate event without an incoming flow, the interpreters execute it.
+ */
+process ImplicitStart {
+  data fast : boolean;
+  message go : String;
+
+  task Work {
+    boundary event Undo catch compensate Work with Revert;
+  }
+  task Revert;
+  split xor Choose;
+  event Waiting catch message go;
+  event Passing;
+  task Next;
+  task Quick;
+  task Thorough;
+  task Finish;
+
+  Work -> Next;
+  Choose -> [fast] Quick;
+  Choose -> [_] Thorough;
+  Waiting -> Finish;
+  Passing -> Finish;
+}

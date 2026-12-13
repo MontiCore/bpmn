@@ -1,0 +1,37 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K15: error end event in a sub-process without a fitting boundary event on any level (one for another error, one with multiple triggers that include the error): the instance fails. */
+process K15ErrorNotCaught {
+  data valid : boolean;
+  error invalidInput : String;
+  error otherError : String;
+  message note : String;
+
+  start event Start;
+  split and Fork;
+  task Beside;
+  event Pause catch timer [after PT1H];
+  subprocess Validate {
+    start event Begin;
+    task CheckData;
+    split xor Result;
+    end event Passed;
+    end event Invalid throw error invalidInput;
+
+    Begin -> CheckData -> Result;
+    Result -> [valid] Passed;
+    Result -> [_] Invalid;
+
+    boundary event OnOther catch error otherError;
+    boundary event OnAny catch one { error invalidInput, message note };
+  }
+  end event Done;
+
+  Start -> Fork;
+  Fork -> Beside -> Done;
+  Fork -> Pause -> Done;
+  Fork -> Validate -> Done;
+  Validate.OnOther -> Done;
+  Validate.OnAny -> Done;
+}

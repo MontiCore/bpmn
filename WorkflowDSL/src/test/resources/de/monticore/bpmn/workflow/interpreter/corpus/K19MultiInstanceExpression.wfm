@@ -1,0 +1,14 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K19: multi-instance task whose count is an expression, parallel: evaluated again at every completion; zero or no value skips the task. */
+process K19MultiInstanceExpression {
+  data voters : int;
+
+  start event Start;
+  task Vote count [voters] parallel;
+  task Tally;
+  end event Done;
+
+  Start -> Vote -> Tally -> Done;
+}

@@ -1,0 +1,40 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A transaction and an ad-hoc sub-process: both are executed like an embedded sub-process. The
+ * cancel end event only ends its path, the cancel boundary event occurs when the environment
+ * triggers it, and the tasks of the ad-hoc sub-process without incoming flow start at once.
+ */
+process TransactionAdHoc {
+  data fine : boolean;
+  data ready : boolean;
+
+  start event Start;
+  transaction Booking {
+    start event Begin;
+    task Reserve;
+    split xor Ok;
+    end event Booked;
+    end event Cancelled cancel;
+
+    Begin -> Reserve -> Ok;
+    Ok -> [fine] Booked;
+    Ok -> [_] Cancelled;
+
+    boundary event OnCancel cancel;
+  }
+  adhoc Prepare [ready] parallel noninterrupt {
+    task Pick;
+    task Pack;
+    task Label;
+
+    Pick -> Label;
+  }
+  task Refund;
+  end event Done;
+  end event Refunded;
+
+  Start -> Booking -> Prepare -> Done;
+  Booking.OnCancel -> Refund -> Refunded;
+}

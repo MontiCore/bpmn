@@ -1,0 +1,13 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K19: multi-instance task over a data object of a collection type: one instance per element of a list, set, map or array; no value gives 0xWFM9212, another value 0xWFM9213. */
+process K19MultiInstanceCollection {
+  data items : List<String>;
+
+  start event Start;
+  task Each count items;
+  end event Done;
+
+  Start -> Each -> Done;
+}

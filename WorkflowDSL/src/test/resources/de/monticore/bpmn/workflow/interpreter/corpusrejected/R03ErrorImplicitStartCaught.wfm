@@ -1,0 +1,19 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpusrejected;
+
+/* R03: NOT accepted by the front end (0xWFM2009): an error end event without incoming flow in a sub-process without start event, caught by the boundary event: the sub-process is cancelled, B still starts inside it afterwards. */
+process R03ErrorImplicitStartCaught {
+  error oops : String;
+  start event Start;
+  subprocess Work {
+    task A;
+    end event Broken throw error oops;
+    task B;
+    boundary event OnOops catch error oops;
+  }
+  task Fix;
+  end event Done;
+  end event Fixed;
+  Start -> Work -> Done;
+  Work.OnOops -> Fix -> Fixed;
+}

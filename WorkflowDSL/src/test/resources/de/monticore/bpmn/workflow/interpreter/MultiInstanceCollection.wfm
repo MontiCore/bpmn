@@ -1,0 +1,24 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Multi-instance tasks with one instance per element of a data object. 'Each' reads a list,
+ * 'Odd' a data object that is no collection, and 'Lost' names a data object that does not exist.
+ */
+process MultiInstanceCollection {
+  data items : List<String>;
+  data strange : boolean;
+  data label : String;
+
+  start event Start;
+  task Each count items;
+  task AfterEach;
+  split xor Which;
+  task Odd count label;
+  task Lost count nothing;
+  end event Done;
+
+  Start -> Each -> AfterEach -> Which;
+  Which -> [strange] Odd -> Done;
+  Which -> [_] Lost -> Done;
+}

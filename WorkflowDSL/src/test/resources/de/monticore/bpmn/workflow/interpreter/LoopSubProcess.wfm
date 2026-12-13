@@ -1,0 +1,32 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Sub-processes with a standard loop. 'Pay' is skipped without starting its inner flow if its
+ * condition does not hold, otherwise its inner flow is started once per iteration. 'Spin' has
+ * nothing inside that waits: it repeats on its own until its condition holds, and the interpreter
+ * gives up if it never does.
+ */
+process LoopSubProcess {
+  data due : boolean;
+  data ok : boolean;
+
+  start event Start;
+  subprocess Pay while [due] max 3 {
+    start event Begin;
+    task Charge;
+    end event Charged;
+
+    Begin -> Charge -> Charged;
+  }
+  task Between;
+  subprocess Spin until [ok] {
+    start event Turn;
+    end event Turned;
+
+    Turn -> Turned;
+  }
+  end event Done;
+
+  Start -> Pay -> Between -> Spin -> Done;
+}

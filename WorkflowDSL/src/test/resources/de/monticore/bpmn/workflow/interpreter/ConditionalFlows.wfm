@@ -1,0 +1,41 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Conditions at flows in the combinations that decide which flows are taken: a task with an
+ * unconditional, a conditional and a default flow; an exclusive split whose conditions overlap;
+ * an event with conditional flows; flows with two conditions, which come from a flow block
+ * behind a condition.
+ */
+process ConditionalFlows {
+  data extra : boolean;
+  data n : int;
+
+  start event Start;
+  task Work;
+  task Always;
+  task Sometimes;
+  task Otherwise;
+  split xor Pick;
+  task Big;
+  task Positive;
+  task Rest;
+  event Milestone;
+  task NestedBig;
+  task NestedSmall;
+  task Plain;
+  end event Done;
+
+  Start -> Work;
+  Work -> Always -> Pick;
+  Work -> [extra || n > 100] Sometimes -> Milestone;
+  Work -> [_] Otherwise -> Done;
+  Pick -> [n > 10] Big -> Done;
+  Pick -> [n > 0] Positive -> Done;
+  Pick -> [_] Rest -> Done;
+  Milestone -> [n > 0] {
+    [n > 10] NestedBig;
+    [_] NestedSmall;
+  } -> Done;
+  Milestone -> [n <= 5] Plain -> Done;
+}

@@ -1,0 +1,18 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A multi-instance task with a completion condition whose number of instances is an expression
+ * that can fail. The completion condition is evaluated first; if it holds, the number of
+ * instances is not evaluated at all.
+ */
+process MultiInstanceConditions {
+  data settled : boolean;
+  data share : int;
+
+  start event Start;
+  task Poll count [10 / share] parallel until [settled];
+  end event Done;
+
+  Start -> Poll -> Done;
+}

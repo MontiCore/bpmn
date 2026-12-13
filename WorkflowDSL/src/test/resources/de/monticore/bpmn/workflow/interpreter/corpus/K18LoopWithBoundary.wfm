@@ -1,0 +1,21 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K18: looping task with a non-interrupting and an interrupting boundary timer: the events stay enabled over the iterations, the interrupting one resets the counter. */
+process K18LoopWithBoundary {
+  data ok : boolean;
+
+  start event Start;
+  merge xor Entry;
+  task Attempt until [ok] max 4 {
+    boundary event Remind catch noninterrupt timer [after PT1H];
+    boundary event Timeout catch timer [after P1D];
+  }
+  task Nudge;
+  end event Done;
+  end event Nudged;
+
+  Start -> Entry -> Attempt -> Done;
+  Remind -> Nudge -> Nudged;
+  Timeout -> Entry;
+}

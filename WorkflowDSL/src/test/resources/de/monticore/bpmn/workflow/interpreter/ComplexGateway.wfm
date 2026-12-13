@@ -1,0 +1,28 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * Complex gateways: the split takes every flow whose condition holds like an inclusive split, the
+ * merge waits for its number of activations, for all its branches if it has none. The guards are
+ * not evaluated; the data object they read never needs a value.
+ */
+process ComplexGateway {
+  data cheap : boolean;
+  data quick : boolean;
+  data strict : boolean;
+
+  start event Start;
+  split complex [strict] Choose;
+  task One;
+  task Two;
+  task Other;
+  merge complex [strict] Collect;
+  task After;
+  end event Done;
+
+  Start -> Choose;
+  Choose -> [cheap] One -> Collect;
+  Choose -> [quick] Two -> Collect;
+  Choose -> [_] Other -> Collect;
+  Collect -> After -> Done;
+}

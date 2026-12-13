@@ -1,0 +1,21 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K06: flows with two conditions from nested flow blocks, one of them with a default marker in the inner block. */
+process K06NestedConditions {
+  data big : boolean;
+  data urgent : boolean;
+
+  start event Start;
+  split xor Route;
+  task BigUrgent;
+  task BigNormal;
+  task Small;
+  merge xor Join;
+  end event Done;
+
+  Start -> Route;
+  Route -> [big] { [urgent] BigUrgent; [_] BigNormal; } -> Join;
+  Route -> [_] Small -> Join;
+  Join -> Done;
+}

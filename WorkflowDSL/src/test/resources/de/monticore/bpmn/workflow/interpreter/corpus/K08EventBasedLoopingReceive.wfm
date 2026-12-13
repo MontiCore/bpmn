@@ -1,0 +1,23 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K08: a multi-instance receive task behind an exclusive event based gateway: the alternatives are cancelled at every completion, also when it repeats. */
+process K08EventBasedLoopingReceive {
+  message call : String;
+  operation takeCall(in call);
+
+  start event Start;
+  split receive first Wait;
+  receive task GetCall count 2 sequential {
+    webservice = ##unspecified;
+    operation = takeCall;
+    message = call;
+  }
+  event TooLate catch timer [after P1D];
+  task GiveUp;
+  end event Done;
+
+  Start -> Wait;
+  Wait -> GetCall -> Done;
+  Wait -> TooLate -> GiveUp -> Done;
+}

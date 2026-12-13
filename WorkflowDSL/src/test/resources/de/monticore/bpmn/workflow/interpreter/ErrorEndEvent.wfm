@@ -1,0 +1,18 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/* An error end event on the level of the process: nobody catches the error. */
+process ErrorEndEvent {
+  data valid : boolean;
+  error invalidInput : String;
+
+  start event Start;
+  task Check;
+  split xor Result;
+  end event Done;
+  end event Invalid throw error invalidInput;
+
+  Start -> Check -> Result;
+  Result -> [valid] Done;
+  Result -> [_] Invalid;
+}

@@ -1,0 +1,23 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K21: ad-hoc sub-processes, parallel and sequential: executed like a sub-process without start event, all inner tasks start at once (0xWFM9222). */
+process K21AdHoc {
+  data ready : boolean;
+
+  start event Start;
+  adhoc Prepare [ready] parallel noninterrupt {
+    task Pick;
+    task Pack;
+    task Label;
+
+    Pick -> Label;
+  }
+  adhoc Finish [true] sequential {
+    task Sign;
+    task Send;
+  }
+  end event Done;
+
+  Start -> Prepare -> Finish -> Done;
+}

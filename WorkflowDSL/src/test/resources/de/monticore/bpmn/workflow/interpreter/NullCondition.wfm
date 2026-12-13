@@ -1,0 +1,29 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A model that does not pass the CoCos: the condition of a flow is the literal null. No expression
+ * handler of MontiCore builds a calculation for that literal, so the condition cannot be
+ * evaluated. The other conditions can; which ones are evaluated depends on 'amount'.
+ */
+process NullCondition {
+  data amount : int;
+
+  start event Start;
+  split xor First;
+  split xor WithLiteral;
+  split xor Without;
+  task Yes;
+  task No;
+  end event Done;
+
+  Start -> First;
+  First -> [amount > 1] WithLiteral;
+  First -> [_] Without;
+  WithLiteral -> [null] Yes;
+  WithLiteral -> [_] No;
+  Without -> [amount < 0] Yes;
+  Without -> [_] No;
+  Yes -> Done;
+  No -> Done;
+}

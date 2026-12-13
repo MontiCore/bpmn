@@ -1,0 +1,11 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/* A multi-instance task: it is completed once per instance. */
+process MultiInstance {
+  start event Start;
+  task Review count 2 sequential;
+  end event Done;
+
+  Start -> Review -> Done;
+}

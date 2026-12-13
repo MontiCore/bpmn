@@ -1,0 +1,10 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpusrejected;
+
+/* R04: NOT accepted by the front end (0xWFM2006, 0xWFM2009): an error end event without incoming flow in a process without start event: A starts, the instance fails, B still starts afterwards. */
+process R04ErrorImplicitStartProcess {
+  error oops : String;
+  task A;
+  end event Broken throw error oops;
+  task B;
+}

@@ -1,0 +1,20 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K13: a sub-process without incoming flow in a level that has a start event (an event sub-process): it never starts, its start event cannot be triggered. */
+process K13EventSubProcess {
+  message complaint : String;
+
+  start event Start;
+  task Work;
+  subprocess OnComplaint {
+    start event Complained catch message complaint;
+    task Apologize;
+    end event Settled;
+
+    Complained -> Apologize -> Settled;
+  }
+  end event Done;
+
+  Start -> Work -> Done;
+}

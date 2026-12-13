@@ -1,0 +1,17 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K06: a task with a plain and a conditional outgoing flow and no default: no error when the condition is false. */
+process K06TaskPlainAndConditional {
+  data extra : boolean;
+
+  start event Start;
+  task Decide;
+  task Always;
+  task Extra;
+  end event Done;
+
+  Start -> Decide;
+  Decide -> Always -> Done;
+  Decide -> [extra] Extra -> Done;
+}

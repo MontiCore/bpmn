@@ -1,0 +1,25 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A task that repeats until its condition holds, without a maximum. If the condition cannot be
+ * evaluated, the task repeats as well. The interrupting boundary event resets the iterations, the
+ * task then starts anew.
+ */
+process LoopUntilNoMax {
+  data ok : boolean;
+
+  start event Start;
+  merge xor Entry;
+  task Retry until [ok] {
+    boundary event Remind catch noninterrupt timer [after PT1H];
+    boundary event Timeout catch timer [after P1D];
+  }
+  task Nudge;
+  end event Done;
+  end event Nudged;
+
+  Start -> Entry -> Retry -> Done;
+  Remind -> Nudge -> Nudged;
+  Timeout -> Entry;
+}

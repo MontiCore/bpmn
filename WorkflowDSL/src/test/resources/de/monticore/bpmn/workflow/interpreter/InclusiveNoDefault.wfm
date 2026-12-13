@@ -1,0 +1,25 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * An inclusive split without a default flow: every flow whose condition holds is taken, and the
+ * token is lost if none holds. The inclusive merge waits for the branches that were taken.
+ */
+process InclusiveNoDefault {
+  data a : boolean;
+  data b : boolean;
+
+  start event Start;
+  task Before;
+  split ior Options;
+  task TaskA;
+  task TaskB;
+  merge ior Join;
+  task After;
+  end event Done;
+
+  Start -> Before -> Options;
+  Options -> [a] TaskA -> Join;
+  Options -> [b] TaskB -> Join;
+  Join -> After -> Done;
+}

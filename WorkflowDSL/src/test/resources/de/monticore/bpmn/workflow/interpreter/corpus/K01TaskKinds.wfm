@@ -1,0 +1,32 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter.corpus;
+
+/* K01: every kind of task (plain, user, manual, service, send, rule, script) with its attributes: the interpreter treats them alike, the environment completes each. */
+process K01TaskKinds {
+  message note : String;
+  operation tell(in note);
+  start event Start;
+  task Plain;
+  user task Enter {
+    webservice = ##unspecified;
+  }
+  manual task Carry {
+    resources = staff.Porter;
+  }
+  service task Compute {
+    webservice = ##webservice;
+  }
+  send task Tell {
+    webservice = ##unspecified;
+    operation = tell;
+    message = note;
+  }
+  rule task Decide {
+    webservice = "https://rules.example.org/decide";
+  }
+  script task Run {
+    script("text/x-groovy") = { "println 1" };
+  }
+  end event Done;
+  Start -> Plain -> Enter -> Carry -> Compute -> Tell -> Decide -> Run -> Done;
+}
