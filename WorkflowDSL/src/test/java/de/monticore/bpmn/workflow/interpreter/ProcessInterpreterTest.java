@@ -8,9 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import de.monticore.bpmn.interpreter.BPMNInterpreter;
-import de.monticore.bpmn.interpreter.BPMNInterpreterBuilder;
-import de.monticore.bpmn.interpreter.BPMNState;
 import de.monticore.bpmn.workflow.WorkflowMill;
 import de.monticore.bpmn.workflow._ast.ASTFlowElement;
 import de.monticore.bpmn.workflow._ast.ASTWFActivity;
@@ -33,6 +30,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -42,19 +40,19 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 /**
- * Tests the {@link ProcessInterpreter}. The first part has the scenarios of
- * {@code BPMNInterpreterTest}, one by one; the second part checks what belongs to this interpreter
- * only: instances as frames, behavior, expressions on demand, what it refuses.
+ * Tests the {@link ProcessInterpreter}. The first part has basic scenarios on small models; the
+ * second part checks the interpreter part by part: instances as frames, behavior, expressions,
+ * what a step logs, what the interpreter refuses, how it is built.
  */
 public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   
   /* ======================================================================
-   * The scenarios of BPMNInterpreterTest
+   * Basic scenarios
    * ====================================================================== */
   
   @Test
   public void testSequence() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "SimpleProcess");
+    final ASTWFProcess process = load(MODELS + "SimpleProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final ProcessFrame instance = interpreter.newInstance();
     
@@ -74,7 +72,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   
   @Test
   public void testExclusiveGatewayTakesConditionalBranch() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "GatewayProcess");
+    final ASTWFProcess process = load(MODELS + "GatewayProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final ProcessFrame instance = interpreter.newInstance();
     
@@ -94,7 +92,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   
   @Test
   public void testExclusiveGatewayTakesDefaultBranch() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "GatewayProcess");
+    final ASTWFProcess process = load(MODELS + "GatewayProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final ProcessFrame instance = interpreter.newInstance();
     
@@ -110,7 +108,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   
   @Test
   public void testParallelGatewaySplitsAndSynchronizes() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "ParallelProcess");
+    final ASTWFProcess process = load(MODELS + "ParallelProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final ProcessFrame instance = interpreter.newInstance();
     
@@ -130,7 +128,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   
   @Test
   public void testCatchingEventWaitsForItsTrigger() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "EventProcess");
+    final ASTWFProcess process = load(MODELS + "EventProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final ProcessFrame instance = interpreter.newInstance();
     
@@ -150,7 +148,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   /** A step changes the instance in place; a copy taken before keeps the state it had. */
   @Test
   public void testStateIsNotModifiedByAStep() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "SimpleProcess");
+    final ASTWFProcess process = load(MODELS + "SimpleProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     
     final ProcessFrame second = interpreter.newInstance();
@@ -164,7 +162,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   
   @Test
   public void testAStateKnowsWhatHappenedInItsStep() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "SimpleProcess");
+    final ASTWFProcess process = load(MODELS + "SimpleProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final ProcessFrame instance = interpreter.newInstance();
     
@@ -182,7 +180,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   
   @Test
   public void testEnabledSignalsAndLimitations() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "EventProcess");
+    final ASTWFProcess process = load(MODELS + "EventProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final ProcessFrame instance = interpreter.newInstance();
     
@@ -199,7 +197,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   
   @Test
   public void testAConditionOverADataObjectWithoutValueIsAnError() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "GatewayProcess");
+    final ASTWFProcess process = load(MODELS + "GatewayProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final ProcessFrame instance = interpreter.newInstance();
     
@@ -218,7 +216,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   /** One set of calculations serves several instances; none of them disturbs another one. */
   @Test
   public void testInstancesAreIndependent() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "GatewayProcess");
+    final ASTWFProcess process = load(MODELS + "GatewayProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final VariableSymbol amount = variable(interpreter, "amount");
     final ASTWFActivity check = activity(interpreter, "Check");
@@ -242,7 +240,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   /** A copy shares nothing with its original: neither slots nor the list of the events. */
   @Test
   public void testACopyIsIsolated() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "GatewayProcess");
+    final ASTWFProcess process = load(MODELS + "GatewayProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final VariableSymbol amount = variable(interpreter, "amount");
     
@@ -280,7 +278,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   /** An instance starts once; starting an instance that holds state is an error of the caller. */
   @Test
   public void testStartOnAUsedInstanceIsRefused() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "SimpleProcess");
+    final ASTWFProcess process = load(MODELS + "SimpleProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     
     final ProcessFrame started = interpreter.newInstance();
@@ -360,12 +358,13 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   }
   
   /**
-   * The message of a refused event prints the state of the instance, in the form in which
-   * {@code BPMNState} prints itself. That also holds for the states that the message never shows,
-   * because an instance that has ended refuses the event before it looks at it.
+   * The message of a refused event prints the state of the instance: the flows that carry a token,
+   * the running activities and the waiting events, each in the order in which the instance holds
+   * them, and whether the instance has ended. The test also covers the states that the message
+   * never shows, because an instance that has ended refuses the event before it looks at it.
    */
   @Test
-  public void testTheStateIsPrintedLikeBPMNState() {
+  public void testHowTheStateIsPrinted() {
     final ASTWFProcess process = loadExample("Approval");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final ASTWFActivity approve = activity(interpreter, "Approve");
@@ -375,46 +374,40 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
     final SequenceFlow toSendReminder = reminder.getOutgoingsList().get(0);
     final SequenceFlow toGranted = approve.getOutgoingsList().get(0);
     
-    final BPMNState state = new BPMNState();
     final ProcessFrame instance = interpreter.newInstance();
-    assertEquals("BPMNState[tokens=; running=; waiting=]", state.toString());
-    assertEquals(state.toString(), interpreter.layout.printState(instance));
+    assertEquals("BPMNState[tokens=; running=; waiting=]", interpreter.layout.printState(instance));
     
     for (SequenceFlow flow : List.of(toSendReminder, toGranted, toSendReminder)) {
-      state.addToken(flow);
       interpreter.addToken(instance, flow);
     }
     for (ASTWFActivity activity : List.of(sendReminder, approve)) {
-      state.addRunning(activity);
       interpreter.addRunning(instance, activity);
     }
     for (ASTWFEvent event : List.of(timeout, reminder, timeout)) {
-      state.addWaiting(event);
       interpreter.addWaiting(instance, event);
     }
-    assertTrue(state.toString().endsWith("; running=SendReminder, Approve; waiting=Timeout,"
-        + " Reminder]"), state.toString());
-    assertEquals(state.toString(), interpreter.layout.printState(instance));
+    // the tokens of a flow lie together, a waiting event is listed once
+    final String tokens = Stream.of(toSendReminder, toSendReminder, toGranted).map(
+        SequenceFlow::getName).collect(Collectors.joining(", "));
+    assertEquals("BPMNState[tokens=" + tokens + "; running=SendReminder, Approve; waiting=Timeout,"
+        + " Reminder]", interpreter.layout.printState(instance));
     
     // an instance that has ended and lists a running activity again
-    state.terminate();
-    state.addRunning(approve);
     interpreter.setTerminated(instance);
     interpreter.addRunning(instance, approve);
-    assertEquals("BPMNState[tokens=; running=Approve; waiting=; TERMINATED]", state.toString());
-    assertEquals(state.toString(), interpreter.layout.printState(instance));
+    assertEquals("BPMNState[tokens=; running=Approve; waiting=; TERMINATED]", interpreter.layout
+        .printState(instance));
     
-    state.fail("restored");
     interpreter.setFailed(instance, "restored");
-    assertEquals("BPMNState[tokens=; running=; waiting=; TERMINATED; FAILED]", state.toString());
-    assertEquals(state.toString(), interpreter.layout.printState(instance));
+    assertEquals("BPMNState[tokens=; running=; waiting=; TERMINATED; FAILED]", interpreter.layout
+        .printState(instance));
     assertTrue(Log.getFindings().isEmpty(), Log.getFindings().toString());
   }
   
   /** A terminated or failed instance holds nothing anymore and refuses every signal. */
   @Test
   public void testATerminatedOrFailedInstanceRefusesSignals() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "EventProcess");
+    final ASTWFProcess process = load(MODELS + "EventProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final ASTWFActivity requestOffer = activity(interpreter, "RequestOffer");
     
@@ -460,48 +453,36 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   
   /**
    * Behavior runs when its element is executed, gets the frame of the instance and holds for all
-   * instances. It runs at the same points as in {@code BPMNInterpreter}.
+   * instances. An activity executes its behavior when it starts, not when it completes.
    */
   @Test
   public void testBehaviorRunsWhenItsElementIsExecuted() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "GatewayProcess");
+    final ASTWFProcess process = load(MODELS + "GatewayProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
-    final BPMNInterpreter reference = BPMNInterpreterBuilder.buildDefault(process);
     final VariableSymbol amount = variable(interpreter, "amount");
     final ASTWFActivity check = activity(interpreter, "Check");
     final ASTWFActivity approve = activity(interpreter, "Approve");
     
     final List<String> executed = new ArrayList<>();
-    final List<String> expected = new ArrayList<>();
     for (ASTFlowElement node : interpreter.getNodes()) {
       interpreter.setBehavior(node, frame -> executed.add(node.getName()));
-      reference.setBehavior(node, frame -> expected.add(node.getName()));
     }
     // a second behavior replaces the first one; this one writes a data object of its instance
     interpreter.setBehavior(check, frame -> {
       executed.add("Check");
       interpreter.setVariable((ProcessFrame) frame, amount, new MCValueInt(150));
     });
-    reference.setBehavior(check, frame -> {
-      expected.add("Check");
-      reference.setVariable(amount, new MCValueInt(150));
-    });
     
     final ProcessFrame instance = interpreter.newInstance();
     interpreter.start(instance);
-    BPMNState state = reference.start();
     assertEquals(List.of("Start", "Check"), executed);
     assertTrue(interpreter.isAssigned(instance, amount));
     assertEquals(150, interpreter.getVariable(instance, amount).asInt());
     
     interpreter.complete(instance, check);
-    state = reference.interpret(state, check);
     assertEquals(List.of("Start", "Check", "Decision", "Approve"), executed);
     interpreter.complete(instance, approve);
-    state = reference.interpret(state, approve);
     assertEquals(List.of("Start", "Check", "Decision", "Approve", "Join", "Done"), executed);
-    assertEquals(expected, executed);
-    assertTrue(state.isFinished());
     assertTrue(interpreter.isFinished(instance));
     
     // the behavior belongs to the process, so another instance executes it as well
@@ -512,7 +493,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
     assertEquals(8, executed.size());
     
     // an element of another process is never executed here, so its behavior is refused
-    final ASTWFProcess foreign = load(INTERPRETER_MODELS + "SimpleProcess");
+    final ASTWFProcess foreign = load(MODELS + "SimpleProcess");
     final IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
         () -> interpreter.setBehavior(foreign.getFlowElementList().get(0), frame -> executed.add(
             "foreign")));
@@ -530,7 +511,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
    */
   @Test
   public void testAStepInsideAStepIsRefused() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "SimpleProcess");
+    final ASTWFProcess process = load(MODELS + "SimpleProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final ASTWFActivity prepare = activity(interpreter, "Prepare");
     final ASTWFActivity ship = activity(interpreter, "Ship");
@@ -579,12 +560,11 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
    * Expressions
    * ====================================================================== */
   
-  /** Expressions are evaluated on an instance, with the results of {@code BPMNInterpreter}. */
+  /** Expressions are evaluated on an instance; what cannot be evaluated gives an error value. */
   @Test
   public void testEvaluate() {
     final ASTWFProcess process = load(MODELS + "Conditions");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
-    final BPMNInterpreter reference = BPMNInterpreterBuilder.buildDefault(process);
     final VariableSymbol a = variable(interpreter, "a");
     final VariableSymbol n = variable(interpreter, "n");
     final ProcessFrame instance = interpreter.newInstance();
@@ -595,14 +575,11 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
         .getExpression();
     MCValue value = interpreter.evaluate(instance, condition);
     assertTrue(value.isError());
-    assertEquals(reference.evaluate(condition).asError(), value.asError());
-    assertTrue(value.asError().endsWith("has no value."), value.asError());
+    assertTrue(value.asError().endsWith("The data object 'a' has no value."), value.asError());
     
     interpreter.setVariable(instance, a, new MCValueBoolean(true));
-    reference.setVariable(a, new MCValueBoolean(true));
     value = interpreter.evaluate(instance, condition);
     assertTrue(value.isBoolean());
-    assertEquals(reference.evaluate(condition).asBoolean(), value.asBoolean());
     assertTrue(value.asBoolean());
     
     // the condition of an event trigger: the token game does not use it, so it is built now
@@ -621,13 +598,16 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
     assertFalse(interpreter.evaluate(instance, trigger).asBoolean());
     
     // an expression over the data of another process cannot be built; that is an error value
-    final ASTWFProcess foreign = load(INTERPRETER_MODELS + "GatewayProcess");
+    final ASTWFProcess foreign = load(MODELS + "GatewayProcess");
     final ASTExpression foreignCondition = foreign.getFlowElementList().stream().flatMap(
         element -> element.getOutgoingsList().stream()).filter(SequenceFlow::isConditional)
         .findFirst().orElseThrow().getConditions().get(0).getExpression();
     value = interpreter.evaluate(instance, foreignCondition);
     assertTrue(value.isError());
-    assertEquals(reference.evaluate(foreignCondition).asError(), value.asError());
+    // the text is the one of the framework, which does not find the data object in the frame
+    assertTrue(value.asError().contains(
+        "VariableSymbol de.monticore.bpmn.workflow.interpreter.GatewayProcess.amount"), value
+            .asError());
     assertEquals(value.asError(), interpreter.evaluate(instance, foreignCondition).asError());
     
     // evaluating does not log, and the instance still takes its steps
@@ -639,7 +619,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   /** The builder can log every expression calculation; the process runs as it does without. */
   @Test
   public void testBuilderWithExpressionLog() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "GatewayProcess");
+    final ASTWFProcess process = load(MODELS + "GatewayProcess");
     final ProcessInterpreter interpreter = new ProcessInterpreterBuilder().withExpressionLog(true)
         .build(process);
     final ProcessFrame instance = interpreter.newInstance();
@@ -655,52 +635,40 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
    * Messages
    * ====================================================================== */
   
-  /** What a step logs equals what {@code BPMNInterpreter} logs, texts and positions included. */
+  /** What a step logs: the kind of each finding, the position it points to and its text. */
   @Test
-  public void testFindingsEqualThoseOfBPMNInterpreter() {
+  public void testWhatAStepLogs() {
     final ASTWFProcess process = load(MODELS + "Conditions");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
-    final BPMNInterpreter reference = BPMNInterpreterBuilder.buildDefault(process);
     final ProcessFrame instance = interpreter.newInstance();
-    final List<String> expected = new ArrayList<>();
-    final List<String> actual = new ArrayList<>();
     
     // no data object has a value: the conditions of 'Decide' cannot be evaluated
-    BPMNState state = reference.start();
-    state = reference.interpret(state, activity(interpreter, "Decide"));
-    // 'n' is 0: a division by zero and a condition that does not hold, no flow is left
-    reference.setVariable(variable(interpreter, "n"), new MCValueInt(0));
-    state = reference.interpret(state, activity(interpreter, "Always"));
-    // signals that are not enabled
-    state = reference.interpret(state, activity(interpreter, "High"));
-    state = reference.interpret(state, event(interpreter, "Watch"));
-    assertTrue(state.isFinished());
-    expected.addAll(takeFindings());
-    
     interpreter.start(instance);
     interpreter.complete(instance, activity(interpreter, "Decide"));
+    // 'n' is 0: a division by zero and a condition that does not hold, no flow is left
     interpreter.setVariable(instance, variable(interpreter, "n"), new MCValueInt(0));
     interpreter.complete(instance, activity(interpreter, "Always"));
+    // signals that are not enabled
     interpreter.complete(instance, activity(interpreter, "High"));
     interpreter.occur(instance, event(interpreter, "Watch"));
     assertTrue(interpreter.isFinished(instance));
-    actual.addAll(takeFindings());
     
-    assertEquals(expected, actual);
-    assertEquals(6, actual.size(), actual.toString());
-    assertTrue(actual.get(0).contains("0xWFM9214"), actual.toString());
-    assertTrue(actual.get(2).contains("0xWFM9201"), actual.toString());
-    assertTrue(actual.get(3).contains("0xWFM9208"), actual.toString());
-    assertTrue(actual.get(4).contains("0xWFM9204"), actual.toString());
-    assertTrue(actual.get(5).contains("0xWFM9205"), actual.toString());
+    assertEquals(List.of(
+        "ERROR <26,13> 0xWFM9214 An expression reads the data object(s) [a], which have no value.",
+        "ERROR <27,13> 0xWFM9214 An expression reads the data object(s) [b], which have no value.",
+        "ERROR <29,13> 0xWFM9201 Evaluation of an expression failed: java.lang.ArithmeticException"
+            + " occured: / by zero",
+        "ERROR 0xWFM9208 No outgoing flow of 'Choice' is enabled and there is no default flow. The"
+            + " token is lost.", "ERROR 0xWFM9204 Activity 'High' is not running.",
+        "ERROR 0xWFM9205 Event 'Watch' is not enabled in state BPMNState[tokens=; running=;"
+            + " waiting=]."), describeFindings());
   }
   
   /**
-   * An expression that the type check reports is evaluated more than once. The interpreter reports
-   * the finding at every evaluation. {@code BPMNInterpreter} does so whenever the type check has
-   * been initialized since it evaluated the expression the last time; building an interpreter
-   * initializes it, which the engine does for every step. Evaluated again without that, it finds
-   * the type in the store of the type check and logs only its own error.
+   * An expression that the type check reports is evaluated more than once. The type check derives
+   * the type of an expression while the interpreter is built and reports it then, once. The
+   * interpreter takes that finding out of the log and reports it at every evaluation of the
+   * expression, on every instance, followed by its own error.
    */
   @Test
   public void testFindingsOfTheTypeCheckAtARepeatedEvaluation() {
@@ -713,82 +681,80 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
     final VariableSymbol amount = variable(interpreter, "amount");
     
     // the condition that is no boolean and the one that does not type, each one several times
+    final List<String> illTyped = new ArrayList<>();
     for (boolean value : new boolean[] { true, true, false, false, true, false }) {
-      // an interpreter of its own per evaluation, as in the engine
-      final BPMNInterpreter reference = BPMNInterpreterBuilder.buildDefault(process);
-      reference.setVariable(which, new MCValueBoolean(value));
-      reference.setVariable(amount, new MCValueInt(5));
-      final BPMNState state = reference.start();
-      final List<String> expected = takeFindings();
-      
       final ProcessFrame instance = interpreter.newInstance();
       interpreter.setVariable(instance, which, new MCValueBoolean(value));
       interpreter.setVariable(instance, amount, new MCValueInt(5));
       interpreter.start(instance);
-      assertEquals(expected, takeFindings(), "which = " + value);
-      assertEquals(value ? 1 : 2, expected.size(), expected.toString());
-      assertTrue(expected.get(0).contains(value ? "0xWFM9202" : "0xB0113"), expected.toString());
-      assertTrue(value || expected.get(1).contains("0xWFM9201"), expected.toString());
-      assertEquals(names(state.getRunning()), names(interpreter.getRunning(instance)));
+      final List<String> findings = describeFindings();
+      if (value) {
+        assertEquals(List.of("ERROR <23,17> 0xWFM9202 Expected a boolean value but got 'Integer'."),
+            findings);
+      }
+      else {
+        // the finding of the type check, with the text of MontiCore, then the error of the step
+        assertEquals(2, findings.size(), findings.toString());
+        assertTrue(findings.get(0).startsWith("ERROR <25,15> 0xB0113 "), findings.toString());
+        assertTrue(findings.get(1).startsWith(
+            "ERROR <25,15> 0xWFM9201 Evaluation of an expression failed: "), findings.toString());
+        // every evaluation reports the same
+        illTyped.addAll(illTyped.isEmpty() ? findings : List.of());
+        assertEquals(illTyped, findings);
+      }
+      // the step ends with the error, the token does not get past the gateway
+      assertTrue(interpreter.getRunning(instance).isEmpty());
     }
-    
-    // the same BPMNInterpreter twice, the type check not initialized in between
-    final BPMNInterpreter reference = BPMNInterpreterBuilder.buildDefault(process);
-    reference.setVariable(which, new MCValueBoolean(false));
-    reference.setVariable(amount, new MCValueInt(5));
-    reference.start();
-    final List<String> first = takeFindings();
-    reference.start();
-    final List<String> second = takeFindings();
-    assertEquals(2, first.size(), first.toString());
-    assertEquals(first.subList(1, 2), second);
   }
   
   /**
    * A data object that counts as assigned although it holds nothing determines the number of
-   * instances of a task, cf. the model, which passes the CoCos. {@code BPMNInterpreter} ends the
-   * step with a {@link NullPointerException}; the interpreter does the same after it logged the
-   * same.
+   * instances of a task, cf. the model, which passes the CoCos. The interpreter logs why the loop
+   * condition could not be evaluated and ends the step with a {@link NullPointerException} then.
    */
   @Test
   public void testACollectionThatCountsAsAssignedWithoutValue() {
     final ASTWFProcess process = load(MODELS + "failing.AssignedCollectionWithoutValue");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
-    final BPMNInterpreter reference = BPMNInterpreterBuilder.buildDefault(process);
     final VariableSymbol source = variable(interpreter, "source");
     final VariableSymbol text = variable(interpreter, "text");
     
     // 'source' has no value: the loop condition fails, 'text' counts as assigned nevertheless
-    assertThrows(NullPointerException.class, reference::start);
-    final List<String> expected = takeFindings();
     final ProcessFrame instance = interpreter.newInstance();
     assertThrows(NullPointerException.class, () -> interpreter.start(instance));
-    assertEquals(expected, takeFindings());
-    assertEquals(1, expected.size(), expected.toString());
-    assertTrue(expected.get(0).contains(
-        "0xWFM9214 An expression reads the data object(s) [source]"), expected.toString());
-    assertTrue(reference.isAssigned(text));
+    assertEquals(List.of("ERROR <14,20> 0xWFM9214 An expression reads the data object(s) [source],"
+        + " which have no value."), describeFindings());
     assertTrue(interpreter.isAssigned(instance, text));
-    assertEquals(reference.snapshotVariables(), interpreter.snapshotVariables(instance));
+    assertFalse(interpreter.isAssigned(instance, source));
+    assertEquals(Collections.singletonMap(text, null), interpreter.snapshotVariables(instance));
     
     // with a value the loop condition gives 'text' the value of 'source', which is no collection
-    reference.setVariable(source, MCValueFactory.createMIValueOfNativeObject("a"));
-    final BPMNState state = reference.start();
-    final List<String> noCollection = takeFindings();
     final ProcessFrame other = interpreter.newInstance();
     interpreter.setVariable(other, source, MCValueFactory.createMIValueOfNativeObject("a"));
     interpreter.start(other);
-    assertEquals(noCollection, takeFindings());
-    assertEquals(1, noCollection.size(), noCollection.toString());
-    assertTrue(noCollection.get(0).contains("0xWFM9213 The data object 'text'"), noCollection
-        .toString());
-    assertEquals(names(state.getRunning()), names(interpreter.getRunning(other)));
+    assertEquals(List.of("ERROR 0xWFM9213 The data object 'text' that determines the number of"
+        + " instances is not a collection."), describeFindings());
+    // the task is left out, the token moves on
+    assertEquals(List.of("After"), names(interpreter.getRunning(other)));
   }
   
   /** @return what has been logged, with kind and position, and empties the log */
   protected List<String> takeFindings() {
     final List<String> findings = Log.getFindings().stream().map(finding -> finding.getType() + " "
         + finding).toList();
+    Log.getFindings().clear();
+    return findings;
+  }
+  
+  /**
+   * @return what has been logged, and empties the log: per finding its kind, the line and the
+   * column it points to, if it has a position, and its text. The name of the file is left out,
+   * its form depends on the platform.
+   */
+  protected List<String> describeFindings() {
+    final List<String> findings = Log.getFindings().stream().map(finding -> finding.getType()
+        + finding.getSourcePosition().map(position -> " <" + position.getLine() + "," + position
+            .getColumn() + ">").orElse("") + " " + finding.getMsg()).toList();
     Log.getFindings().clear();
     return findings;
   }
@@ -800,18 +766,12 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   /** A signal for an element of another process is refused like one that is not enabled. */
   @Test
   public void testSignalsForElementsOfAnotherProcess() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "SimpleProcess");
-    final ASTWFProcess foreign = load(INTERPRETER_MODELS + "EventProcess");
+    final ASTWFProcess process = load(MODELS + "SimpleProcess");
+    final ASTWFProcess foreign = load(MODELS + "EventProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final ProcessInterpreter foreignInterpreter = ProcessInterpreterBuilder.buildDefault(foreign);
-    final BPMNInterpreter reference = BPMNInterpreterBuilder.buildDefault(process);
     final ASTWFActivity foreignActivity = activity(foreignInterpreter, "RequestOffer");
     final ASTWFEvent foreignEvent = event(foreignInterpreter, "OfferReceived");
-    
-    BPMNState state = reference.start();
-    state = reference.interpret(state, foreignActivity);
-    state = reference.interpret(state, foreignEvent);
-    final List<String> expected = takeFindings();
     
     final ProcessFrame instance = interpreter.newInstance();
     interpreter.start(instance);
@@ -819,8 +779,10 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
     interpreter.complete(instance, foreignActivity);
     interpreter.occur(instance, foreignEvent);
     interpreter.occur(instance, foreignEvent);
-    assertEquals(List.of(expected.get(0), expected.get(1), expected.get(1)), takeFindings());
-    assertEquals(2, expected.size());
+    final String notEnabled = "ERROR 0xWFM9205 Event 'OfferReceived' is not enabled in state"
+        + " BPMNState[tokens=; running=Prepare; waiting=].";
+    assertEquals(List.of("ERROR 0xWFM9204 Activity 'RequestOffer' is not running.", notEnabled,
+        notEnabled), describeFindings());
     assertEquals(List.of("Prepare"), names(interpreter.getRunning(instance)));
     assertTrue(interpreter.getTrace(instance).isEmpty());
     // the refusal is put together without a traversal, which would renew the frame of the
@@ -859,10 +821,10 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   /** A frame that another interpreter created is no instance: every method refuses it. */
   @Test
   public void testAFrameOfAnotherInterpreterIsRefused() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "GatewayProcess");
+    final ASTWFProcess process = load(MODELS + "GatewayProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     // an interpreter of another process, and a second interpreter of the same process
-    final ProcessInterpreter other = ProcessInterpreterBuilder.buildDefault(load(INTERPRETER_MODELS
+    final ProcessInterpreter other = ProcessInterpreterBuilder.buildDefault(load(MODELS
         + "SimpleProcess"));
     final ProcessInterpreter twin = ProcessInterpreterBuilder.buildDefault(process);
     final ProcessFrame ofOther = other.newInstance();
@@ -926,7 +888,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   /** A new instance has not been started, although it carries no token, like one that ended. */
   @Test
   public void testANewInstanceIsNotStarted() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "GatewayProcess");
+    final ASTWFProcess process = load(MODELS + "GatewayProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     
     final ProcessFrame instance = interpreter.newInstance();
@@ -956,7 +918,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   /** The methods of the super class address the frame of the interpreter, which is no instance. */
   @Test
   public void testMethodsOnTheFrameOfTheInterpreterAreRefused() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "GatewayProcess");
+    final ASTWFProcess process = load(MODELS + "GatewayProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final VariableSymbol amount = variable(interpreter, "amount");
     
@@ -985,10 +947,11 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
    * ====================================================================== */
   
   /**
-   * An expression that the token game does not evaluate is built when it is evaluated, in the order
-   * of {@code BPMNInterpreter#evaluate}: not at all as long as a data object it reads has no value,
-   * and what the type check reports is logged by the evaluation that builds it. Nothing of the
-   * expression is kept.
+   * An expression that the token game does not evaluate is built when it is evaluated: not at all
+   * as long as a data object it reads has no value, and what the type check reports is logged by
+   * the evaluation that builds it. Nothing of the expression is kept. So the type check, which
+   * finds the type in its store from then on, is not heard again when the expression is evaluated
+   * once more; that differs from an expression that is built with the process.
    */
   @Test
   public void testAnExpressionThatIsBuiltOnDemand() {
@@ -1010,28 +973,15 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
     // now it is built, and the type check reports it
     interpreter.setVariable(instance, amount, new MCValueInt(5));
     value = interpreter.evaluate(instance, trigger);
-    final List<String> actual = takeFindings();
     assertTrue(value.isError());
-    assertEquals(1, actual.size(), actual.toString());
-    assertTrue(actual.get(0).contains("0xB0113"), actual.toString());
+    // the finding has the text of the type check of MontiCore
+    final List<String> findings = describeFindings();
+    assertEquals(1, findings.size(), findings.toString());
+    assertTrue(findings.get(0).startsWith("ERROR <15,26> 0xB0113 "), findings.toString());
     
-    // BPMNInterpreter does the same; building it initializes the type check
-    final BPMNInterpreter reference = BPMNInterpreterBuilder.buildDefault(process);
-    reference.setVariable(which, new MCValueBoolean(true));
-    assertTrue(reference.evaluate(trigger).asError().endsWith(
-        "The data object 'amount' has no value."));
+    // evaluated again, the type check finds the type in its store and stays silent
+    assertEquals(value.asError(), interpreter.evaluate(instance, trigger).asError());
     assertTrue(Log.getFindings().isEmpty(), Log.getFindings().toString());
-    reference.setVariable(amount, new MCValueInt(5));
-    final MCValue expected = reference.evaluate(trigger);
-    assertEquals(takeFindings(), actual);
-    assertEquals(expected.asError(), value.asError());
-    
-    // evaluated again, both find the type in the store of the type check, which stays silent
-    assertEquals(expected.asError(), interpreter.evaluate(instance, trigger).asError());
-    final List<String> again = takeFindings();
-    assertEquals(expected.asError(), reference.evaluate(trigger).asError());
-    assertEquals(takeFindings(), again);
-    assertTrue(again.isEmpty(), again.toString());
     
     // nothing of the expression is kept, however often it is evaluated
     assertFalse(interpreter.workflowData.isPresentEvaluation(trigger));
@@ -1090,11 +1040,9 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   /**
    * No expression handler of MontiCore builds a calculation for the literal {@code null}. A
    * condition that consists of it cannot be evaluated; the interpreter reports that with the text
-   * of the framework whenever the condition is evaluated, as a {@code BPMNInterpreter} does that
-   * evaluates it for the first time. The framework leaves its stack behind then: the same
-   * {@code BPMNInterpreter} cannot build any expression afterwards, so it fails at a condition that
-   * it evaluates for the first time later on. This interpreter evaluates the other conditions as
-   * a new {@code BPMNInterpreter} does.
+   * of the framework whenever the condition is evaluated. The framework leaves its stack behind
+   * when it fails to build an expression. The interpreter clears that up, so the other conditions
+   * of the process are not affected, also those that are evaluated for the first time afterwards.
    */
   @Test
   public void testAnExpressionThatNoHandlerBuilds() {
@@ -1120,12 +1068,6 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
         + " java.lang.IllegalStateException occured: 0xF1111 internal error: Interpreter stack is"
         + " not clean after traversal. The interpreter is misconfigured."), actual.toString());
     
-    final BPMNInterpreter reference = BPMNInterpreterBuilder.buildDefault(process);
-    reference.setVariable(amount, new MCValueInt(5));
-    BPMNState state = reference.start();
-    assertEquals(actual.subList(0, 1), takeFindings());
-    assertTrue(state.getRunning().isEmpty());
-    
     // 'amount' leads past the literal, to a condition that has not been evaluated before
     final ProcessFrame instance = interpreter.newInstance();
     interpreter.setVariable(instance, amount, new MCValueInt(0));
@@ -1133,22 +1075,9 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
     assertTrue(Log.getFindings().isEmpty(), Log.getFindings().toString());
     assertEquals(List.of("No"), names(interpreter.getRunning(instance)));
     
-    // the BPMNInterpreter that evaluated the literal cannot build that condition anymore
-    reference.setVariable(amount, new MCValueInt(0));
-    state = reference.start();
-    final List<String> afterwards = takeFindings();
-    assertEquals(1, afterwards.size(), afterwards.toString());
-    assertTrue(afterwards.get(0).contains("0xWFM9201 Evaluation of an expression failed:"
-        + " java.lang.IllegalStateException occured: Interpreter stacks are not empty before"
-        + " traversal."), afterwards.toString());
-    assertTrue(state.getRunning().isEmpty());
-    
-    // a new one can
-    final BPMNInterpreter fresh = BPMNInterpreterBuilder.buildDefault(process);
-    fresh.setVariable(amount, new MCValueInt(0));
-    state = fresh.start();
-    assertTrue(Log.getFindings().isEmpty(), Log.getFindings().toString());
-    assertEquals(List.of("No"), names(state.getRunning()));
+    // nothing of the failed build is left on the stacks that the handlers share
+    assertTrue(interpreter.workflowData.getFrameLayoutStack().isEmpty());
+    assertFalse(interpreter.workflowData.isPresentCalculation());
   }
   
   /* ======================================================================
@@ -1158,7 +1087,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   /** The builder says what is missing instead of failing somewhere inside. */
   @Test
   public void testTheBuilderChecksItsPreconditions() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "SimpleProcess");
+    final ASTWFProcess process = load(MODELS + "SimpleProcess");
     assertThrows(NullPointerException.class, () -> ProcessInterpreterBuilder.buildDefault(null));
     
     // without the primitive types the slots of the control flow state cannot be declared
@@ -1220,7 +1149,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   /** Once the process has been traversed, the calculations of its flow nodes are final. */
   @Test
   public void testTheCalculationsAreFinalAfterPhaseOne() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "SimpleProcess");
+    final ASTWFProcess process = load(MODELS + "SimpleProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final ASTWFActivity prepare = activity(interpreter, "Prepare");
     final ElementCalculations ofActivity = interpreter.workflowData.getElementCalculations(prepare);
@@ -1259,7 +1188,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   /** The counters of an instance do not wrap: one more than they can hold is an exception. */
   @Test
   public void testTheCountersOfAnInstanceDoNotWrap() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "SimpleProcess");
+    final ASTWFProcess process = load(MODELS + "SimpleProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final ASTWFActivity prepare = activity(interpreter, "Prepare");
     final ASTWFActivity ship = activity(interpreter, "Ship");
@@ -1290,7 +1219,7 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   /** The parts of the interpreter check what they are given. */
   @Test
   public void testThePartsCheckTheirArguments() {
-    final ASTWFProcess process = load(INTERPRETER_MODELS + "GatewayProcess");
+    final ASTWFProcess process = load(MODELS + "GatewayProcess");
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
     final ASTWFActivity check = activity(interpreter, "Check");
     final ASTFlowElement decision = node(interpreter, "Decision");
@@ -1320,15 +1249,15 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
   
   /**
    * No model is refused: an interpreter can be built for every example of the engine and for
-   * every model of these tests, also for those that the CoCos reject. Building it reports what
-   * building a {@code BPMNInterpreter} reports, and an instance can be started.
+   * every model of these tests, also for those that the CoCos reject. Building it logs nothing,
+   * building it again gives the same nodes and limitations, and an instance can be started.
    */
   @Test
   public void testNoModelIsRefused() throws IOException {
     final List<String> examples = modelsIn(Path.of(EXAMPLES_DIR));
     final List<String> models = modelsIn(Path.of(MODEL_DIR, MODELS.split("\\.")));
     assertEquals(8, examples.size(), examples.toString());
-    assertTrue(models.size() >= 54, models.toString());
+    assertTrue(models.size() >= 63, models.toString());
     
     final List<String> built = new ArrayList<>();
     for (String name : examples) {
@@ -1354,21 +1283,20 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
     }
   }
   
-  /** @return the name of the process, after both interpreters have been built for it */
+  /** @return the name of the process, after an interpreter has been built for it twice */
   protected String assertBuilt(final ASTWFProcess process) {
-    final BPMNInterpreter reference = BPMNInterpreterBuilder.buildDefault(process);
-    final List<String> expected = takeFindings();
+    final ProcessInterpreter first = ProcessInterpreterBuilder.buildDefault(process);
+    assertEquals(List.of(), takeFindings(), process.getName());
     final ProcessInterpreter interpreter = ProcessInterpreterBuilder.buildDefault(process);
-    assertEquals(expected, takeFindings(), process.getName());
-    assertEquals(reference.getProcess(), interpreter.getProcess(), process.getName());
-    assertEquals(reference.getNodes(), interpreter.getNodes(), process.getName());
-    assertEquals(reference.getLimitations(), interpreter.getLimitations(), process.getName());
+    assertEquals(List.of(), takeFindings(), process.getName());
+    assertSame(process, interpreter.getProcess(), process.getName());
+    assertEquals(first.getNodes(), interpreter.getNodes(), process.getName());
+    assertEquals(first.getLimitations(), interpreter.getLimitations(), process.getName());
     
-    // the instance starts; what the start logs is compared in the tests of the model
+    // the instance starts; what the start logs is checked in the tests of the model
     final ProcessFrame instance = interpreter.newInstance();
     interpreter.start(instance);
-    assertEquals(names(reference.start().getRunning()), names(interpreter.getRunning(instance)),
-        process.getName());
+    assertTrue(interpreter.isStarted(instance), process.getName());
     Log.getFindings().clear();
     return process.getName();
   }

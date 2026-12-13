@@ -16,10 +16,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * What the engine does when something goes wrong: nothing silently. The scenarios of {@code
- * FailureTest} of the existing engine.
- */
+/** What the engine does when something goes wrong: nothing silently. */
 public class ProcessEngineFailureTest extends AbstractProcessEngineTest {
   
   /** A gateway without a default flow: for amounts up to 100 no outgoing flow is enabled. */

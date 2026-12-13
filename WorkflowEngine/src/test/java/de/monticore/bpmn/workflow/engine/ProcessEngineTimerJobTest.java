@@ -25,8 +25,8 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /**
- * The scenarios of {@code TimerJobTest} of the existing engine. What is a job in a job table there
- * is a deadline of the instance here.
+ * Timers. An event with a timer gets a deadline of the instance when it is armed, and the event
+ * occurs when the engine is asked to execute the deadlines that are due.
  *
  * <p>The engines of these tests keep their state in the stores of {@link #newStores()}, so a
  * subclass repeats every scenario over other stores, cf. {@link ProcessEngineTimerRowOrderTest}.
@@ -36,7 +36,7 @@ public class ProcessEngineTimerJobTest extends AbstractProcessEngineTest {
   protected static final Instant START = Instant.parse("2026-01-01T08:00:00Z");
   
   protected static final String REMINDER = """
-      package de.monticore.bpmn.engine;
+      package de.monticore.bpmn.workflow.engine;
       
       process Reminder {
         start event Requested;
@@ -109,7 +109,7 @@ public class ProcessEngineTimerJobTest extends AbstractProcessEngineTest {
   @Test
   public void testABoundaryTimerCancelsTheActivity() {
     final String withTimeout = """
-        package de.monticore.bpmn.engine;
+        package de.monticore.bpmn.workflow.engine;
         
         process Approval {
           start event Requested;
@@ -145,7 +145,7 @@ public class ProcessEngineTimerJobTest extends AbstractProcessEngineTest {
   }
   
   protected static final String REMINDING = """
-      package de.monticore.bpmn.engine;
+      package de.monticore.bpmn.workflow.engine;
       
       process Reminding {
         start event Requested;
@@ -289,7 +289,7 @@ public class ProcessEngineTimerJobTest extends AbstractProcessEngineTest {
    * events are declared in an order that is not the order of their names either.
    */
   protected static final String SAME_TIME = """
-      package de.monticore.bpmn.engine;
+      package de.monticore.bpmn.workflow.engine;
       
       process SameTime {
         start event Start;
@@ -335,9 +335,8 @@ public class ProcessEngineTimerJobTest extends AbstractProcessEngineTest {
           .toString());
       
       // first the events that wait, in the order in which they were armed; then the boundary
-      // events, which no token waits for, in the order in which the model declares them. That is
-      // the order in which the existing engine executes the timers that one call armed, cf.
-      // EngineParity#orderTies; ordering the boundary events by their names was a difference.
+      // events, which no token waits for, in the order in which the model declares them, not in
+      // the order of their names
       assertEquals(List.of("EVENT_OCCURRED Bravo", "EVENT_OCCURRED Alpha", "EVENT_OCCURRED Zeta",
           "EVENT_OCCURRED Eta"), trail(engine, id).stream().filter(entry -> entry.startsWith(
               "EVENT_OCCURRED") && !entry.endsWith(" Start")).collect(Collectors.toList()), store

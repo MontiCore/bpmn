@@ -109,7 +109,7 @@ public class ProcessEngineSharedInterpreterTest extends AbstractProcessEngineTes
   }
   
   protected ProcessEngine newEngine(final MovableClock clock) {
-    return new ProcessEngine(new EngineParity.TextOrderLoader(), new InMemoryBPMNStateStore(),
+    return new ProcessEngine(new EngineRuns.TextOrderLoader(), new InMemoryBPMNStateStore(),
         new TimerCalculator(ZoneOffset.UTC)).withClock(clock);
   }
   
@@ -183,7 +183,7 @@ public class ProcessEngineSharedInterpreterTest extends AbstractProcessEngineTes
   public void testAnInstanceIsNotInfluencedByAnotherInstanceOfItsVersion() throws IOException {
     final List<Path> files = new ArrayList<>();
     for (Path folder : List.of(CORPUS, Path.of(
-        "src/test/resources/de/monticore/bpmn/workflow/engine/parity"))) {
+        "src/test/resources/de/monticore/bpmn/workflow/engine/timers"))) {
       try (
           Stream<Path> models = Files.list(folder)
       ) {

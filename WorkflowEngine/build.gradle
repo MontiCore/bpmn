@@ -19,7 +19,6 @@ dependencies {
     implementation "de.monticore.lang:cd4analysis:$mc_version"
 
     implementation "com.google.guava:guava:$guava_version"
-    implementation "com.google.code.gson:gson:$gson_version"
     implementation "joda-time:joda-time:$joda_time_version"
     implementation "com.cronutils:cron-utils:$cron_utils_version"
     implementation "ch.qos.logback:logback-classic:$logback_version"

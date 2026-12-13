@@ -47,8 +47,8 @@ import java.util.stream.Collectors;
  * instance lies in a frame.
  *
  * <p>The layout is derived from the process once, by {@link WorkflowInterpreter}, before any
- * calculation is built. It collects the nodes as {@code BPMNInterpreter} does and declares one slot
- * of the frame for everything an instance has to remember:
+ * calculation is built. It collects the nodes and declares one slot of the frame for everything an
+ * instance has to remember:
  * <ul>
  * <li>per data object its value and whether it has one, cf. {@link DataPlace},
  * <li>per sequence flow the number of its tokens and when the first one arrived, cf.
@@ -202,8 +202,7 @@ public class ProcessLayout {
   
   /**
    * Collects the flow nodes of one level and, recursively, of the sub-processes on it. Lanes only
-   * group nodes, they do not form a level of their own. Cf.
-   * {@code BPMNInterpreter#collectFlowNodes}.
+   * group nodes, they do not form a level of their own.
    *
    * @param elements the elements of the level
    * @param scope the sub-process that forms the level, {@code null} for the process itself
@@ -233,10 +232,7 @@ public class ProcessLayout {
     }
   }
   
-  /**
-   * Inline gateways are no elements of a level, they are only reachable via the flows. Cf.
-   * {@code BPMNInterpreter#collectInlineGateways}.
-   */
+  /** Inline gateways are no elements of a level, they are only reachable via the flows. */
   protected void collectInlineGateways() {
     for (int i = 0; i < nodes.size(); i++) {
       final ASTFlowElement node = nodes.get(i);
@@ -252,7 +248,14 @@ public class ProcessLayout {
     }
   }
   
-  /** Cf. {@code BPMNInterpreter#addNode}. */
+  /**
+   * Adds a flow node to the nodes of the process.
+   *
+   * @param node the flow node
+   * @param scope the sub-process on whose level the node lies, {@code null} for the process itself
+   * @param namespace the sub-process whose qualified name prefixes the name of the node,
+   * {@code null} for none
+   */
   protected void addNode(final ASTFlowElement node, final ASTWFSubProcess scope,
       final ASTWFSubProcess namespace) {
     nodes.add(node);
@@ -263,7 +266,7 @@ public class ProcessLayout {
         + node.getName());
   }
   
-  /** Cf. {@code BPMNInterpreter#boundaryEventsOf}. */
+  /** @return the boundary events that are attached to the activity, in the order of the model */
   protected List<ASTWFEvent> boundaryEventsOf(final ASTWFActivity activity) {
     if (activity instanceof ASTWFTask task) {
       return task.getBoundaryEventList();
@@ -281,10 +284,7 @@ public class ProcessLayout {
    * Setup: the slots of the frame
    * ====================================================================== */
   
-  /**
-   * Declares one slot per data object of the process and one that tells whether it has a value.
-   * Cf. {@code BPMNInterpreter#declareDataObjects}.
-   */
+  /** Declares one slot per data object of the process and one that tells whether it has a value. */
   protected void declareDataObjects() {
     for (ASTWFDataObject dataObject : WorkflowCollectors.toDataObjectsLocal(process)) {
       if (!dataObject.isPresentSymbol()) {
@@ -478,18 +478,12 @@ public class ProcessLayout {
     return nodes.stream().filter(node -> scopes.get(node) == scope).toList();
   }
   
-  /**
-   * @return whether the activity is a sub-process whose inner flow the interpreter executes, cf.
-   * {@code BPMNInterpreter#isExecutedInside}
-   */
+  /** @return whether the activity is a sub-process whose inner flow the interpreter executes */
   public boolean isExecutedInside(final ASTWFActivity activity) {
     return activity instanceof ASTWFSubProcess && scopes.containsValue(activity);
   }
   
-  /**
-   * @return whether the node lies inside the sub-process, directly or in a nested one, cf.
-   * {@code BPMNInterpreter#isInside}
-   */
+  /** @return whether the node lies inside the sub-process, directly or in a nested one */
   public boolean isInside(final ASTFlowElement node, final ASTWFSubProcess subProcess) {
     for (ASTWFSubProcess scope = scopes.get(node); scope != null; scope = scopes.get(scope)) {
       if (scope == subProcess) {
@@ -499,10 +493,7 @@ public class ProcessLayout {
     return false;
   }
   
-  /**
-   * @return whether the activity only exists to compensate another one, cf.
-   * {@code BPMNInterpreter#isCompensationHandler}
-   */
+  /** @return whether the activity only exists to compensate another one */
   public boolean isCompensationHandler(final ASTFlowElement node) {
     if (!(node instanceof ASTWFActivity activity)) {
       return false;
@@ -514,19 +505,17 @@ public class ProcessLayout {
         && event.getCompensationHandler().getActivity().equals(activity.getName()));
   }
   
-  /** Cf. {@code BPMNInterpreter#isCompensation}. */
+  /** @return whether the event is triggered by a compensation */
   public boolean isCompensation(final ASTWFEvent event) {
     return event.isPresentTrigger() && event.getTrigger() instanceof ASTWFEventTriggerCompensate;
   }
   
-  /** Cf. {@code BPMNInterpreter#isGateway}. */
+  /** @return whether the node is a gateway, named or inline */
   public boolean isGateway(final ASTFlowElement node) {
     return node instanceof ASTWFGateway || node instanceof ASTWFInlineGateway;
   }
   
   /**
-   * Cf. {@code BPMNInterpreter#gatewayType}.
-   *
    * @param node a gateway, named or inline
    * @return its type
    */
@@ -537,8 +526,6 @@ public class ProcessLayout {
   }
   
   /**
-   * Cf. {@code BPMNInterpreter#isMerging}.
-   *
    * @param node a gateway, named or inline
    * @return whether it merges its incoming flows
    */
@@ -549,10 +536,7 @@ public class ProcessLayout {
     return direction == ASTConstantsWorkflow.MERGE;
   }
   
-  /**
-   * @return the number of branches a complex merge waits for, if the model states one, cf.
-   * {@code BPMNInterpreter#getActivationCount}
-   */
+  /** @return the number of branches a complex merge waits for, if the model states one */
   public OptionalInt getActivationCount(final ASTFlowElement node) {
     if (node instanceof ASTWFGateway gateway && gateway.isPresentActivationCount()) {
       return OptionalInt.of(gateway.getActivationCount().getValue());
@@ -564,8 +548,7 @@ public class ProcessLayout {
    * Follows the flows of the process, which do not change while it runs. So from where a flow can
    * be reached is decided once, when the calculations are built.
    *
-   * @return whether a token at the node can get onto one of the flows without passing the merge,
-   * cf. {@code BPMNInterpreter#reaches}
+   * @return whether a token at the node can get onto one of the flows without passing the merge
    */
   public boolean reaches(final ASTFlowElement from, final Set<SequenceFlow> flows,
       final ASTFlowElement merge) {
@@ -624,8 +607,9 @@ public class ProcessLayout {
   
   /**
    * @return the running activities that the environment has to complete, in the order they
-   * started; a sub-process whose inner flow is executed completes on its own and is left out. It
-   * is the first part of {@code BPMNInterpreter#getEnabledSignals}.
+   * started; a sub-process whose inner flow is executed completes on its own and is left out. They
+   * are the first part of what may be signalled, cf.
+   * {@link ProcessInterpreter#getEnabledSignals(ProcessFrame)}.
    */
   public List<ASTWFActivity> getOpenActivities(final MIFrame frame) {
     return ActivityPlace.running(frame, openActivityPlaces).stream().map(ActivityPlace::getActivity)
@@ -634,8 +618,9 @@ public class ProcessLayout {
   
   /**
    * @return the boundary events that the environment may trigger, i.e., those of the running
-   * activities except compensation events, in the order of {@link #getBoundaryOwners()}. It is
-   * the third part of {@code BPMNInterpreter#getEnabledSignals}.
+   * activities except compensation events, in the order of {@link #getBoundaryOwners()}. They are
+   * the third part of what may be signalled, cf.
+   * {@link ProcessInterpreter#getEnabledSignals(ProcessFrame)}.
    */
   public List<ASTWFEvent> getEnabledBoundaryEvents(final MIFrame frame) {
     final List<ASTWFEvent> result = new ArrayList<>();
@@ -661,7 +646,10 @@ public class ProcessLayout {
     return false;
   }
   
-  /** @return whether the instance carries no token at all anymore, cf. {@code BPMNState} */
+  /**
+   * @return whether the instance has ended: it has been terminated or has failed, or nothing is
+   * left in it, i.e., no token, no running activity and no waiting event
+   */
   public boolean isFinished(final ProcessFrame frame) {
     if (frame.isTerminated() || frame.isFailed()) {
       return true;
@@ -718,7 +706,11 @@ public class ProcessLayout {
     }
   }
   
-  /** @return the configuration of the instance in the form in which {@code BPMNState} prints it */
+  /**
+   * @return the configuration of the instance as one line of text: the tokens, the running
+   * activities and the waiting events by their names, and whether the instance has been terminated
+   * or has failed. The message of a refused event shows it.
+   */
   public String printState(final ProcessFrame frame) {
     return "BPMNState[tokens=" + getTokens(frame).stream().map(SequenceFlow::getName).collect(
         Collectors.joining(", ")) + "; running=" + getRunning(frame).stream().map(

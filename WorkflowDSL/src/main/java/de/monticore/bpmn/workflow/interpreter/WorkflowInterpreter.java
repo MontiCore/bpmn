@@ -82,9 +82,8 @@ import java.util.function.BiFunction;
  * The further calculations of a flow node are registered in the shared data, cf.
  * {@link ElementCalculations}.
  *
- * <p>The semantics is the one of {@code de.monticore.bpmn.interpreter.BPMNInterpreter}. A method
- * that builds a calculation of the token game has the name of the method there that it
- * corresponds to.
+ * <p>What the token game does with the constructs of the language is described in
+ * {@code ProcessInterpreter.md}, next to this class.
  */
 public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   
@@ -109,8 +108,8 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
    * ====================================================================== */
   
   /**
-   * The calculation of a process starts an instance of it, cf. {@code BPMNInterpreter#start}. All
-   * calculations of its flow nodes are built on the way.
+   * The calculation of a process starts an instance of it. All calculations of its flow nodes are
+   * built on the way.
    */
   @Override
   public void traverse(final ASTWFProcess node) {
@@ -169,7 +168,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   @Override
   public void traverse(final ASTWFEvent node) {
     final MICalculationVoid throwEvent = throwEvent(node);
-    // cf. BPMNInterpreter#execute: a catching event waits for its trigger, any other one occurs
+    // executing a catching event lets it wait for its trigger, any other event occurs
     register(node, isEnabled(node), isCatching(node) && !node.isStart() ? arm(node) : throwEvent)
         .setThrowEvent(throwEvent);
     iData.putCalculation(interpret(node));
@@ -189,7 +188,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   
   /** Builds the calculations of an activity, whatever its kind. */
   protected void activity(final ASTWFActivity node) {
-    // cf. BPMNInterpreter#execute: an activity is started
+    // executing an activity starts it
     register(node, isEnabled(node), startActivity(node)).setCompleteActivity(completeActivity(
         node));
     iData.putCalculation(interpret(node));
@@ -197,14 +196,13 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   
   /** Builds the calculations of a gateway, named or inline. */
   protected void gateway(final ASTFlowElement node) {
-    // cf. BPMNInterpreter#execute: a gateway routes its token
+    // executing a gateway routes its token
     iData.putCalculation(register(node, isGatewayEnabled(node), executeGateway(node)).getFire());
   }
   
   /**
    * Registers what the token game needs of a flow node: whether it may fire, executing it, and
-   * firing it, which consumes the enabling tokens and then executes it, cf.
-   * {@code BPMNInterpreter#fire}.
+   * firing it, which consumes the enabling tokens and then executes it.
    *
    * @param node a flow node of the process
    * @param isEnabled whether the node may fire without any signal from the environment
@@ -227,7 +225,6 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   /**
    * Runs the behavior that the embedding application attached to the element. It is looked up when
    * the element is executed, because it may be attached after the calculations have been built.
-   * Cf. {@code BPMNInterpreter#runBehavior}.
    */
   protected MICalculationVoid runBehavior(final ASTFlowElement element) {
     final ElementCalculations calculations = iData.getElementCalculations(element);
@@ -241,10 +238,9 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   /**
    * Evaluates an expression of the model against the values in the frame of an instance. The
    * calculation is built here, once; whatever goes wrong while it is built shows when the
-   * expression is evaluated, as it does in {@code BPMNInterpreter#evaluate}, which builds it then.
-   * The calculation is executed by the interpreter the handlers build for, cf.
-   * {@link WorkflowInterpreterData#getCalculateWithCatch()}: whatever it throws becomes an error
-   * value.
+   * expression is evaluated, not before. The calculation is executed by the interpreter the
+   * handlers build for, cf. {@link WorkflowInterpreterData#getCalculateWithCatch()}: whatever it
+   * throws becomes an error value.
    *
    * @param expression the expression
    * @return the calculation of its value; the value is an error value if the expression cannot be
@@ -276,9 +272,9 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   /**
    * Evaluates an expression that has not been built with the process. Its calculation is built for
    * this one evaluation and nothing of it is kept, so evaluating ever new expressions does not make
-   * the interpreter grow. The order is the one of {@code BPMNInterpreter#evaluate}: the data
-   * objects are looked at first, the calculation is built only if all that the expression reads
-   * have a value, and what building it logs is logged by this evaluation.
+   * the interpreter grow. The data objects are looked at first, the calculation is built only if
+   * all that the expression reads have a value, and what building it logs is logged by this
+   * evaluation.
    *
    * <p>This is a traversal while instances run. It uses the data that the handlers share, which no
    * calculation of the token game reads anymore, and it does not touch the calculations of the
@@ -333,9 +329,8 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
    * <p>The expression handlers of MontiCore do not build a calculation for every expression of the
    * grammar: none of them handles a {@code null} literal, so the traversal of an expression that
    * consists of nothing else ends without a calculation. The framework reports that with an
-   * exception, cf. {@code AbstractInterpreterForBasicSymbols#getCalculationWithoutCaching}, which
-   * {@code BPMNInterpreter#evaluate} turns into an error value. The same is done here, with the
-   * text of the framework, so that both interpreters report such an expression alike.
+   * exception, cf. {@code AbstractInterpreterForBasicSymbols#getCalculationWithoutCaching}. Here
+   * that becomes an error value with the text of the framework.
    *
    * @param expression the expression
    * @return its calculation: a calculation without value for a statement, a calculation of a value
@@ -389,10 +384,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     }
   }
   
-  /**
-   * Finds the data objects an expression needs a value of and those it assigns to, cf.
-   * {@code BPMNInterpreter#readVariables}.
-   */
+  /** Finds the data objects an expression needs a value of and those it assigns to. */
   protected ReadVariables readVariables(final ASTExpression expression) {
     if (!iData.isPresentReadVariables(expression)) {
       final Set<String> names = new LinkedHashSet<>();
@@ -434,10 +426,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     return iData.getReadVariables(expression);
   }
   
-  /**
-   * Reports the data objects that an expression reads although they have no value, cf.
-   * {@code BPMNInterpreter#isReadable}.
-   */
+  /** Reports the data objects that an expression reads although they have no value. */
   protected MICalculationBoolean isReadable(final ASTExpression expression) {
     final ReadVariables read = readVariables(expression);
     final SourcePosition position = expression.get_SourcePositionStart();
@@ -451,7 +440,10 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /** Cf. {@code BPMNInterpreter#evaluateAsBoolean}. */
+  /**
+   * @return the calculation of the truth value of the expression; it yields {@code false} and logs
+   * an error if the expression cannot be evaluated or has no boolean value
+   */
   protected MICalculationBoolean evaluateAsBoolean(final ASTExpression expression) {
     final MICalculationBoolean isReadable = isReadable(expression);
     final MICalculationValue evaluate = evaluate(expression);
@@ -474,7 +466,10 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /** Cf. {@code BPMNInterpreter#evaluateAsInt}. */
+  /**
+   * @return the calculation of the integer value of the expression; it yields 0 and logs an error
+   * if the expression cannot be evaluated or has no integer value
+   */
   protected MICalculationInt evaluateAsInt(final ASTExpression expression) {
     final MICalculationBoolean isReadable = isReadable(expression);
     final MICalculationValue evaluate = evaluate(expression);
@@ -497,10 +492,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /**
-   * @return whether all conditions of the flow hold; a flow without conditions is always taken, cf.
-   * {@code BPMNInterpreter#isFlowEnabled}
-   */
+  /** @return whether all conditions of the flow hold; a flow without conditions is always taken */
   protected MICalculationBoolean isFlowEnabled(final SequenceFlow flow) {
     final MICalculationBoolean[] conditions = flow.getConditions().stream().filter(
         ASTFlowCondition::isPresentExpression).map(condition -> evaluateAsBoolean(condition
@@ -519,10 +511,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
    * Stepping API
    * ====================================================================== */
   
-  /**
-   * The signal that a running activity has been completed, cf.
-   * {@code BPMNInterpreter#interpret(BPMNState, ASTWFActivity)}.
-   */
+  /** The signal that a running activity has been completed. */
   protected MICalculationVoid interpret(final ASTWFActivity finished) {
     final ProcessLayout layout = iData.getProcessLayout();
     final String name = finished.getName();
@@ -577,7 +566,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   
   /**
    * The signal that an event has been triggered, i.e., that a message arrived, a timer elapsed, an
-   * error occurred etc., cf. {@code BPMNInterpreter#interpret(BPMNState, ASTWFEvent)}.
+   * error occurred etc.
    */
   protected MICalculationVoid interpret(final ASTWFEvent event) {
     final ProcessLayout layout = iData.getProcessLayout();
@@ -643,7 +632,10 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /** Cf. {@code BPMNInterpreter#checkStepAllowed}. */
+  /**
+   * @return the calculation that tells whether the instance still takes signals; it logs an error
+   * if the instance has been terminated or has failed
+   */
   protected MICalculationBoolean checkStepAllowed(final ASTFlowElement element) {
     final String name = element.getName();
     return frame -> {
@@ -662,8 +654,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
    * ====================================================================== */
   
   /**
-   * Starts the flow of one level: of the process or of a sub-process. Cf.
-   * {@code BPMNInterpreter#instantiate}.
+   * Starts the flow of one level: of the process or of a sub-process.
    *
    * @param scope the sub-process to start the inner flow of, {@code null} for the process
    */
@@ -701,20 +692,14 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /**
-   * @return whether a node starts on its own in a level that has no start event, cf.
-   * {@code BPMNInterpreter#isImplicitStart}
-   */
+  /** @return whether a node starts on its own in a level that has no start event */
   protected boolean isImplicitStart(final ASTFlowElement node) {
     final ProcessLayout layout = iData.getProcessLayout();
     return node.isEmptyIncomings() && !layout.getBoundaryOwners().containsKey(node) && !layout
         .isCompensationHandler(node);
   }
   
-  /**
-   * Fires every element that the process can execute on its own until none is enabled anymore, cf.
-   * {@code BPMNInterpreter#propagate}.
-   */
+  /** Fires every element that the process can execute on its own until none is enabled anymore. */
   protected MICalculationVoid propagate(final ASTWFProcess process) {
     final ProcessLayout layout = iData.getProcessLayout();
     final ElementCalculations[] nodes = layout.getNodes().stream().map(
@@ -771,20 +756,14 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /**
-   * @return whether an activity may fire without any signal from the environment, cf.
-   * {@code BPMNInterpreter#isEnabled}
-   */
+  /** @return whether an activity may fire without any signal from the environment */
   protected MICalculationBoolean isEnabled(final ASTWFActivity activity) {
     final ActivityPlace place = iData.getProcessLayout().getActivityPlace(activity);
     final MICalculationBoolean hasIncomingToken = hasIncomingToken(activity);
     return frame -> !place.isRunning(frame) && hasIncomingToken.calculate(frame);
   }
   
-  /**
-   * @return whether an event may fire without any signal from the environment, cf.
-   * {@code BPMNInterpreter#isEnabled}
-   */
+  /** @return whether an event may fire without any signal from the environment */
   protected MICalculationBoolean isEnabled(final ASTWFEvent event) {
     final ProcessLayout layout = iData.getProcessLayout();
     if (event.isStart() || layout.getBoundaryOwners().containsKey(event)) {
@@ -798,7 +777,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     return hasIncomingToken;
   }
   
-  /** Cf. {@code BPMNInterpreter#hasIncomingToken}. */
+  /** @return whether one of the incoming flows of the node carries a token */
   protected MICalculationBoolean hasIncomingToken(final ASTFlowElement node) {
     final TokenPlace[] incoming = iData.getProcessLayout().getTokenPlaces(node.getIncomingsList());
     return frame -> {
@@ -811,7 +790,11 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /** Cf. {@code BPMNInterpreter#consumeEnablingTokens}. */
+  /**
+   * Consumes the tokens that enabled the node: a parallel, inclusive or complex merge takes one
+   * token from every incoming flow that carries one, any other node takes one token from the first
+   * incoming flow that carries one.
+   */
   protected MICalculationVoid consumeEnablingTokens(final ASTFlowElement node) {
     final ProcessLayout layout = iData.getProcessLayout();
     final TokenPlace[] incoming = layout.getTokenPlaces(node.getIncomingsList());
@@ -834,7 +817,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /** Produces one token on every outgoing flow, cf. {@code BPMNInterpreter#produceTokens}. */
+  /** Produces one token on every outgoing flow. */
   protected MICalculationVoid produceTokens(final ASTFlowElement node) {
     final TokenPlace[] outgoing = iData.getProcessLayout().getTokenPlaces(node.getOutgoingsList());
     return frame -> {
@@ -847,7 +830,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   /**
    * Passes the token of an activity or an event on. Without conditions every outgoing flow gets a
    * token. With conditions the element behaves like an inclusive split: every flow whose condition
-   * holds is taken, the default flow if none of them holds. Cf. {@code BPMNInterpreter#leave}.
+   * holds is taken, the default flow if none of them holds.
    */
   protected MICalculationVoid leave(final ASTFlowElement node) {
     final List<SequenceFlow> outgoing = node.getOutgoingsList();
@@ -885,10 +868,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
    * Sub-processes
    * ====================================================================== */
   
-  /**
-   * @return whether anything is left inside the sub-process: a token, an activity, an event, cf.
-   * {@code BPMNInterpreter#isScopeActive}
-   */
+  /** @return whether anything is left inside the sub-process: a token, an activity, an event */
   protected MICalculationBoolean isScopeActive(final ASTWFSubProcess subProcess) {
     final ProcessLayout layout = iData.getProcessLayout();
     return isAnyActive(layout.getTokenPlacesInside(subProcess), layout.getActivityPlacesInside(
@@ -924,7 +904,6 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   /**
    * Removes everything that is left inside a sub-process: the tokens silently, then the running
    * activities in the order they started, then the waiting events in the order they began to wait.
-   * Cf. {@code BPMNInterpreter#cancelScope}.
    */
   protected MICalculationVoid cancelScope(final ASTWFSubProcess subProcess) {
     final ProcessLayout layout = iData.getProcessLayout();
@@ -946,10 +925,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /**
-   * Interrupts a running activity and, for a sub-process, everything inside it. Cf.
-   * {@code BPMNInterpreter#cancelActivity}.
-   */
+  /** Interrupts a running activity and, for a sub-process, everything inside it. */
   protected MICalculationVoid cancelActivity(final ASTWFActivity activity) {
     final ActivityPlace place = iData.getProcessLayout().getActivityPlace(activity);
     final MICalculationVoid cancelScope = activity instanceof ASTWFSubProcess subProcess
@@ -965,7 +941,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   /**
    * Interrupts everything that is active in the instance: it records the running activities in the
    * order they started and then the waiting events in the order they began to wait. It removes
-   * nothing, that is left to what ends the instance. Cf. {@code BPMNInterpreter#cancelAll}.
+   * nothing, that is left to what ends the instance.
    */
   protected MICalculationVoid cancelAll() {
     final ProcessLayout layout = iData.getProcessLayout();
@@ -985,7 +961,10 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
    * Activities
    * ====================================================================== */
   
-  /** Cf. {@code BPMNInterpreter#startActivity}. */
+  /**
+   * Starts an activity: it is running from now on and its first iteration begins. An activity that
+   * is skipped is not started, it passes its token on at once.
+   */
   protected MICalculationVoid startActivity(final ASTWFActivity activity) {
     final ActivityPlace place = iData.getProcessLayout().getActivityPlace(activity);
     final MICalculationBoolean isSkipped = isSkipped(activity);
@@ -1003,7 +982,10 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /** Cf. {@code BPMNInterpreter#beginIteration}. */
+  /**
+   * Begins an iteration of an activity: its behavior runs and, for a sub-process whose inner flow
+   * is executed, that flow starts.
+   */
   protected MICalculationVoid beginIteration(final ASTWFActivity activity) {
     final MICalculationVoid runBehavior = runBehavior(activity);
     if (iData.getProcessLayout().isExecutedInside(activity)) {
@@ -1012,7 +994,10 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     return runBehavior;
   }
   
-  /** Cf. {@code BPMNInterpreter#completeActivity}. */
+  /**
+   * Completes an iteration of an activity. If the activity repeats, its next iteration begins and
+   * it stays running; otherwise it is completed and passes its token on.
+   */
   protected MICalculationVoid completeActivity(final ASTWFActivity activity) {
     final ActivityPlace place = iData.getProcessLayout().getActivityPlace(activity);
     final MICalculationBoolean repeats = repeats(activity);
@@ -1032,10 +1017,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /**
-   * @return whether the activity is not entered: a false {@code while} or no instance at all, cf.
-   * {@code BPMNInterpreter#isSkipped}
-   */
+  /** @return whether the activity is not entered: a false {@code while} or no instance at all */
   protected MICalculationBoolean isSkipped(final ASTWFActivity activity) {
     final Optional<ASTWFStandardLoop> standardLoop = getStandardLoop(activity);
     if (standardLoop.isPresent()) {
@@ -1056,7 +1038,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   
   /**
    * @return whether the activity is executed once more; the calculation reads the number of
-   * completed iterations, the current one included. Cf. {@code BPMNInterpreter#repeats}.
+   * completed iterations, the current one included.
    */
   protected MICalculationBoolean repeats(final ASTWFActivity activity) {
     final ActivityPlace place = iData.getProcessLayout().getActivityPlace(activity);
@@ -1072,7 +1054,8 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   }
   
   /**
-   * Cf. {@code BPMNInterpreter#repeatsLoop}.
+   * A standard loop repeats as long as its condition holds ({@code while}) resp. until it holds
+   * ({@code until}), but not more often than its maximum allows.
    *
    * @param loop the loop marker of an activity
    * @param place where the iterations of that activity are counted
@@ -1093,7 +1076,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   /**
    * A multi-instance activity stays active until all its instances have been completed. The
    * instances cannot be told apart from outside, so parallel instances are completed one after the
-   * other like sequential ones. Cf. {@code BPMNInterpreter#repeatsMultiInstance}.
+   * other like sequential ones.
    *
    * @param loop the multi-instance marker of an activity
    * @param place where the completed instances of that activity are counted
@@ -1114,10 +1097,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /**
-   * @return the number of instances of a multi-instance activity, cf.
-   * {@code BPMNInterpreter#cardinality}
-   */
+  /** @return the number of instances of a multi-instance activity */
   protected MICalculationInt cardinality(final ASTWFMILoop loop) {
     final ASTWFLoopCardinality cardinality = loop.getWFLoopCardinality();
     if (cardinality.isPresentCount()) {
@@ -1161,7 +1141,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /** Cf. {@code BPMNInterpreter#getStandardLoop}. */
+  /** @return the standard loop marker of the activity, if it has one */
   protected Optional<ASTWFStandardLoop> getStandardLoop(final ASTWFActivity activity) {
     if (activity.isPresentWFLoopCharacteristic() && activity
         .getWFLoopCharacteristic() instanceof ASTWFStandardLoop loop) {
@@ -1170,7 +1150,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     return Optional.empty();
   }
   
-  /** Cf. {@code BPMNInterpreter#getMultiInstanceLoop}. */
+  /** @return the multi-instance marker of the activity, if it has one */
   protected Optional<ASTWFMILoop> getMultiInstanceLoop(final ASTWFActivity activity) {
     if (activity.isPresentWFLoopCharacteristic() && activity
         .getWFLoopCharacteristic() instanceof ASTWFMILoop loop) {
@@ -1183,20 +1163,17 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
    * Events
    * ====================================================================== */
   
-  /** Cf. {@code BPMNInterpreter#isCatching}. */
+  /** @return whether the event catches a trigger and is no end event */
   protected boolean isCatching(final ASTWFEvent event) {
     return event.isCatch() && !event.isEnd();
   }
   
-  /** Cf. {@code BPMNInterpreter#isTerminating}. */
+  /** @return whether the event is a terminate event */
   protected boolean isTerminating(final ASTWFEvent event) {
     return event.isPresentTrigger() && event.getTrigger() instanceof ASTWFEventTriggerTerminate;
   }
   
-  /**
-   * @return the name of the error an end event throws resp. a boundary event catches, cf.
-   * {@code BPMNInterpreter#errorOf}
-   */
+  /** @return the name of the error an end event throws resp. a boundary event catches */
   protected Optional<String> errorOf(final ASTWFEvent event) {
     if (event.isPresentTrigger() && event
         .getTrigger() instanceof ASTWFEventTriggerNotification notification && notification
@@ -1206,7 +1183,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     return Optional.empty();
   }
   
-  /** Cf. {@code BPMNInterpreter#arm}. */
+  /** Lets an event wait for its trigger. */
   protected MICalculationVoid arm(final ASTWFEvent event) {
     final EventPlace place = iData.getProcessLayout().getEventPlace(event);
     return frame -> {
@@ -1215,16 +1192,13 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /** Lets an event that is waiting stop waiting, cf. {@code BPMNInterpreter#disarm}. */
+  /** Lets an event that is waiting stop waiting. */
   protected void disarm(final MIFrame frame, final EventPlace place) {
     place.removeWaiting(frame);
     record(frame, Kind.EVENT_DISARMED, place.getEvent());
   }
   
-  /**
-   * Executes an event: it is recorded, its behavior runs and it passes its token on. Cf.
-   * {@code BPMNInterpreter#throwEvent}.
-   */
+  /** Executes an event: it is recorded, its behavior runs and it passes its token on. */
   protected MICalculationVoid throwEvent(final ASTWFEvent event) {
     final MICalculationVoid runBehavior = runBehavior(event);
     final MICalculationVoid proceed;
@@ -1247,8 +1221,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   
   /**
    * A terminate event ends the level it is on: inside a sub-process only that sub-process, which
-   * then completes regularly, on the level of the process the whole instance. Cf.
-   * {@code BPMNInterpreter#terminate}.
+   * then completes regularly, on the level of the process the whole instance.
    */
   protected MICalculationVoid terminate(final ASTWFEvent event) {
     final ProcessLayout layout = iData.getProcessLayout();
@@ -1267,8 +1240,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
    * An error end event interrupts the sub-process it is in. The error is caught by the boundary
    * event of that sub-process that refers to the same error; without one it is passed on to the
    * level around. An error that nobody catches ends the instance abnormally. Which levels the
-   * error passes and who catches it is known when the calculation is built. Cf.
-   * {@code BPMNInterpreter#raiseError}.
+   * error passes and who catches it is known when the calculation is built.
    */
   protected MICalculationVoid raiseError(final ASTWFEvent source, final String error) {
     final ProcessLayout layout = iData.getProcessLayout();
@@ -1300,8 +1272,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   
   /**
    * @param event the boundary event that has been triggered
-   * @return the calculation that lets the event occur and tells whether it did, cf.
-   * {@code BPMNInterpreter#triggerBoundaryEvent}
+   * @return the calculation that lets the event occur and tells whether it did
    */
   protected MICalculationBoolean triggerBoundaryEvent(final ASTWFEvent event) {
     final ProcessLayout layout = iData.getProcessLayout();
@@ -1341,8 +1312,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   /**
    * Cancels the branches that lost the race at an exclusive event based gateway. Which gateways
    * the winner follows and which alternatives they have is known when the calculation is built;
-   * whether an alternative is waiting resp. running is read when it is executed. Cf.
-   * {@code BPMNInterpreter#cancelEventBasedAlternatives}.
+   * whether an alternative is waiting resp. running is read when it is executed.
    *
    * @param winner the event that has been triggered or the receive task that has been completed
    */
@@ -1386,10 +1356,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     return cancel;
   }
   
-  /**
-   * Start events are alternatives: once one occurred, the others do not start this instance. Cf.
-   * {@code BPMNInterpreter#cancelAlternativeStartEvents}.
-   */
+  /** Start events are alternatives: once one occurred, the others do not start this instance. */
   protected MICalculationVoid cancelAlternativeStartEvents(final ASTWFEvent event) {
     if (!event.isStart()) {
       return MICalculationVoid.NOOP_CALC;
@@ -1409,7 +1376,12 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
    * Gateways
    * ====================================================================== */
   
-  /** Cf. {@code BPMNInterpreter#isGatewayEnabled}. */
+  /**
+   * @return whether a gateway may fire: a split as soon as a token arrives, a parallel merge when
+   * every incoming flow carries a token, a complex merge when as many incoming flows carry a token
+   * as it waits for, an inclusive merge when a token has arrived and no further one can arrive, an
+   * exclusive merge as soon as a token arrives
+   */
   protected MICalculationBoolean isGatewayEnabled(final ASTFlowElement node) {
     final ProcessLayout layout = iData.getProcessLayout();
     final List<SequenceFlow> incoming = node.getIncomingsList();
@@ -1459,7 +1431,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
    * token can reach an incoming flow without passing the merge is decided here, per incoming flow,
    * cf. {@link ProcessLayout#reaches}: the targets of the other flows, on which a token is on its
    * way to that node, the activities and the events. The calculation only looks whether one of
-   * these places is occupied. Cf. {@code BPMNInterpreter#expectsFurtherTokens}.
+   * these places is occupied.
    */
   protected MICalculationBoolean expectsFurtherTokens(final ASTFlowElement merge) {
     final ProcessLayout layout = iData.getProcessLayout();
@@ -1478,7 +1450,13 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /** Cf. {@code BPMNInterpreter#executeGateway}. */
+  /**
+   * Executes a gateway; its incoming tokens have been consumed. A merge and a parallel split
+   * produce a token on every outgoing flow, an exclusive split takes one flow, an inclusive and a
+   * complex split take every flow whose condition holds. An event based split produces a token on
+   * every outgoing flow as well: all its branches are armed, the events decide how the instance
+   * continues.
+   */
   protected MICalculationVoid executeGateway(final ASTFlowElement node) {
     final ProcessLayout layout = iData.getProcessLayout();
     final MICalculationVoid runBehavior = runBehavior(node);
@@ -1499,10 +1477,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     return runBehavior.getChainedBefore(produceTokens(node));
   }
   
-  /**
-   * Takes the first outgoing flow whose condition holds, the default flow otherwise. Cf.
-   * {@code BPMNInterpreter#splitExclusive}.
-   */
+  /** Takes the first outgoing flow whose condition holds, the default flow otherwise. */
   protected MICalculationVoid splitExclusive(final ASTFlowElement node) {
     final List<SequenceFlow> candidates = node.getOutgoingsList().stream().filter(flow -> !flow
         .isDefault()).toList();
@@ -1521,10 +1496,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /**
-   * Takes every outgoing flow whose condition holds, the default flow if none holds. Cf.
-   * {@code BPMNInterpreter#splitInclusive}.
-   */
+  /** Takes every outgoing flow whose condition holds, the default flow if none holds. */
   protected MICalculationVoid splitInclusive(final ASTFlowElement node) {
     final List<SequenceFlow> candidates = node.getOutgoingsList().stream().filter(flow -> !flow
         .isDefault()).toList();
@@ -1546,7 +1518,10 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
     };
   }
   
-  /** Cf. {@code BPMNInterpreter#takeDefaultFlow}. */
+  /**
+   * Puts a token on the default flow of the node. A node without a default flow loses its token,
+   * which is an error.
+   */
   protected MICalculationVoid takeDefaultFlow(final ASTFlowElement node) {
     final Optional<SequenceFlow> defaultFlow = node.getOutgoingsList().stream().filter(
         SequenceFlow::isDefault).findFirst();

@@ -19,13 +19,13 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Deployment from a file and what the engine answers when it is asked for something it does not
- * have. The texts are the ones of the existing engine.
+ * have.
  */
 public class ProcessEngineDeploymentTest extends AbstractProcessEngineTest {
   
   protected static final Instant START = Instant.parse("2026-01-01T08:00:00Z");
   
-  /** A model of the examples of the existing engine, relative to the directory of this module. */
+  /** A model of the examples of the engine, relative to the directory of this module. */
   protected static final Path ORDER = Path.of("examples/Order.wfm");
   
   @Test

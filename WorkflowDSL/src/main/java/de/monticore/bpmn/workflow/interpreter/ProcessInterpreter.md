@@ -12,15 +12,11 @@ The handler of the Workflow grammar turns the control flow of a process into
 calculations, the way the expression handlers of MontiCore turn expressions
 into calculations. A process instance is a frame.
 
-It is the second interpreter of the language. The first one is
-[BPMNInterpreter](../../interpreter/BPMNInterpreter.java), a class of its own
-that walks the AST in every step and keeps the state of an instance in
-`BPMNState`. Both execute the same BPMN token game and report the same
-messages; the tests of this package compare them step by step. The
-[Workflow engine](../../../../../../../../../WorkflowEngine/src/main/java/de/monticore/bpmn/engine/WorkflowEngine.md)
-uses `BPMNInterpreter`, the
+The interpreter knows the BPMN token game and nothing else. It holds the state
+of an instance in memory and has no notion of time. The
 [process engine](../../../../../../../../../WorkflowEngine/src/main/java/de/monticore/bpmn/workflow/engine/ProcessEngine.md)
-uses this package.
+uses this package and adds what is needed to run many instances over a long
+time: deployment, durable state, deadlines and a log.
 
 ## Usage
 
@@ -43,10 +39,10 @@ interpreter.getTrace(instance);                // what the last step did
 `VariableSymbol` of a data object (`getVariableSymbols`), `check` and
 `paymentReceived` are flow nodes of the process (`getNodes`).
 
-The interpreter is reactive, like `BPMNInterpreter`. A step executes everything
-the process can do on its own and stops at every element whose completion is
-decided outside of the model: at tasks and at catching events. The environment
-drives an instance forward with `start`, `complete` and `occur`.
+The interpreter is reactive. A step executes everything the process can do on
+its own and stops at every element whose completion is decided outside of the
+model: at tasks and at catching events. The environment drives an instance
+forward with `start`, `complete` and `occur`.
 
 ## Two phases
 
@@ -94,11 +90,7 @@ ends.
 | `TokenPlace`, `ActivityPlace`, `EventPlace`, `DataPlace`, `IntSlot` | where the state of a flow, an activity, an event or a data object lies in a frame |
 | `ReadVariables`             | the data objects an expression reads and assigns to                                      |
 | `ProcessTraceEntry`         | one occurrence in the trace of a step                                                    |
-
-Three classes of the package of the first interpreter are reused, none of them
-belongs to its token game: `WorkflowCommonExpressionsInterpreter`,
-`ModelObjectAccessHandler` and `ModelObjectAccess`. They let conditions read the
-attributes of objects whose type is a class of a class diagram.
+| `WorkflowCommonExpressionsInterpreter`, `ModelObjectAccessHandler`, `ModelObjectAccess` | let conditions read the attributes of objects whose type is a class of a class diagram |
 
 ## The state of an instance
 
@@ -116,9 +108,10 @@ Everything that is known about an instance is in its `ProcessFrame`.
 | terminated, reason of a failure         | fields of the frame                                      |
 
 The slots of the control flow have symbols of their own that are in no scope
-of the model. The sequence numbers reproduce the order in which `BPMNState`
-keeps tokens, running activities and waiting events. That order is observable:
-in the order of the enabled signals, of cancellations and of a stored state.
+of the model. The sequence numbers keep the order in which an instance got its
+tokens, its running activities and its waiting events. That order is
+observable: in the order of the enabled signals, of cancellations and of a
+stored state.
 
 The state can be read element by element (`countTokens`, `getTokens`,
 `getRunning`, `getWaiting`, `getIterations`, `getThrown`, `snapshotVariables`,
@@ -141,13 +134,13 @@ instance, so they come first when an instance is restored.
   before a step.
 * **A step is not reentrant.** A behavior must not start, complete or trigger
   anything in the instance that executes it (`IllegalStateException`).
-* **The log is the failure signal**, as with `BPMNInterpreter`. A refused signal
-  and an expression that cannot be evaluated are errors in `Log`, and a step
-  stops as soon as the log has a new error. A step failed if and only if it
-  added an error. So building an interpreter and executing a step must not
-  overlap with anything else that logs, and the caller has to switch off that an
-  error ends the JVM (`Log.enableFailQuick(false)`), as `WorkflowEngine#guarded`
-  does. The builder does that itself while it builds.
+* **The log is the failure signal.** A refused signal and an expression that
+  cannot be evaluated are errors in `Log`, and a step stops as soon as the log
+  has a new error. A step failed if and only if it added an error. So building
+  an interpreter and executing a step must not overlap with anything else that
+  logs, and the caller has to switch off that an error ends the JVM
+  (`Log.enableFailQuick(false)`), as `ProcessEngine#guarded` does. The builder
+  does that itself while it builds.
 * **Elements of another process.** `complete` and `occur` refuse them like a
   signal that is not enabled, with an error in the log. The methods that read
   the state of an element answer 0 resp. `false`, `getScope` answers empty and
@@ -155,8 +148,8 @@ instance, so they come first when an instance is restored.
   `IllegalArgumentException`.
 * **Preconditions of the builder.** The AST has a symbol table, the primitive
   types are initialized (`BasicSymbolsMill.initializePrimitives()`). Building
-  initializes the type check of the Workflow language again, as
-  `BPMNInterpreterBuilder` does.
+  initializes the type check of the Workflow language again
+  (`WorkflowTypeCheck3.init()`).
 
 ## Expressions
 
@@ -169,12 +162,17 @@ build them (`ExpressionsBasisInterpreter`, `AssignmentExpressionsInterpreter`,
 `CommonExpressionsInterpreter`).
 
 An expression that cannot be built does not refuse the model. Its calculation
-yields an error value, and the step that evaluates it reports `0xWFM9201`, as
-`BPMNInterpreter` does, which builds an expression when it is evaluated. What
+yields an error value, and the step that evaluates it reports `0xWFM9201`. What
 the type check reports while an expression is built is taken out of the log
-and reported whenever the expression is evaluated. An expression that reads a
-data object without a value fails the step with `0xWFM9214` before it is
-evaluated; no default value is assumed.
+and reported whenever the expression is evaluated, so an ill-typed expression
+reports the same findings at every evaluation. An expression that reads a data
+object without a value fails the step with `0xWFM9214` before it is evaluated;
+no default value is assumed.
+
+No handler of MontiCore builds a calculation for a `null` literal. An
+expression that consists of nothing else fails with `0xF1111` of the
+framework, reported as `0xWFM9201`. The expressions that are built afterwards
+are not affected, see [How the framework is used](#how-the-framework-is-used).
 
 `evaluate(instance, expression)` also accepts an expression that the token game
 does not evaluate, e.g., the condition of a conditional event or the guard of a
@@ -184,34 +182,47 @@ instances have been laid out before.
 
 ## What is executed
 
-The same as by `BPMNInterpreter`, see "What is executed" in the description of
-the [Workflow engine](../../../../../../../../../WorkflowEngine/src/main/java/de/monticore/bpmn/engine/WorkflowEngine.md).
+| Construct | Execution |
+|---|---|
+| Tasks of all types | started by the interpreter, completed by the environment (`complete`); what a task does is the behavior that the application sets (`setBehavior`) |
+| Exclusive, parallel and inclusive gateways, default flows | as in BPMN; the inclusive merge waits for all branches that can still arrive |
+| Conditional flows of activities and events | every flow whose condition holds, the default flow otherwise |
+| Start events | without a trigger they occur at once; if all have a trigger, the first one that occurs starts the instance |
+| Intermediate and boundary events with a trigger | wait for `occur`; boundary events interrupt or not as modelled |
+| Exclusive event based gateway | the first event or receive task wins, the others are cancelled |
+| Terminate end event | ends the instance, inside a sub-process only that sub-process |
+| Error end event and error boundary event | the error interrupts the sub-process and leaves it via the boundary event for that error; an error nobody catches fails the instance |
+| Embedded sub-processes | the inner flow is executed; the sub-process completes on its own |
+| Standard loops (`while`, `until`, `max`) | as in BPMN |
+| Multi-instance activities | one completion per instance; the number of instances is a count, an expression or the size of a collection; parallel instances are completed one after the other |
+| Lanes | group elements, no effect on the execution |
+
+The interpreter does not correlate messages or signals and does not measure
+time: a throwing event passes its token on, a catching event waits until the
+environment reports its trigger, whatever the trigger is.
+
 `getLimitations` lists the constructs of a process that are executed in a
-simplified way (`0xWFM9220` to `0xWFM9229`): call activities, transactions,
-ad-hoc sub-processes, compensation, conditional events, events with several
-triggers and the guard of a complex gateway. The messages `0xWFM9200` to
-`0xWFM9214` have the texts of `BPMNInterpreter`.
+simplified way, one message per construct:
 
-## Differences to BPMNInterpreter
+| Code | Construct | Execution |
+|---|---|---|
+| `0xWFM9220` | call activity | an opaque activity that the environment completes; the called process is not instantiated |
+| `0xWFM9221` | transaction | like an embedded sub-process; cancellation and compensation are not executed |
+| `0xWFM9222` | ad-hoc sub-process | like an embedded sub-process; completion condition and ordering are not evaluated |
+| `0xWFM9223` | events that a multi-instance activity throws for its instances | not thrown |
+| `0xWFM9224` | activity that compensates another one | never starts |
+| `0xWFM9225` | compensation event | a boundary event never occurs, any other event only passes its token on |
+| `0xWFM9226` | cancel event | only passes its token on |
+| `0xWFM9227` | conditional event (`when`) | the condition is not evaluated; the environment triggers the event |
+| `0xWFM9228` | event with several triggers | occurs as soon as the environment triggers it once |
+| `0xWFM9229` | guard of a complex gateway | not evaluated; the gateway splits like an inclusive gateway and merges after its number of activations |
 
-Two differences are known, both in the messages of expressions, none in the
-token game:
+A sub-process without inner nodes is completed by the environment like a task.
+Not implemented: data flow along the `in`/`out` sets of activities, and the
+items of a multi-instance activity over a collection, which are not handed to
+its instances.
 
-* **Findings of the type check at a repeated evaluation.** If one
-  `BPMNInterpreter` object evaluates an ill-typed expression a second time, it
-  reports `0xWFM9201` only, because the type check finds the type in its store
-  and does not report again. This interpreter reports the finding of the type
-  check and `0xWFM9201` at every evaluation.
-* **After an expression that no handler builds.** No handler of MontiCore
-  builds a calculation for a `null` literal, so an expression that consists of
-  nothing else fails with `0xF1111` of the framework, reported as `0xWFM9201`
-  by both interpreters. The framework leaves its frame layout on the stack in
-  that case. The same `BPMNInterpreter` object therefore reports `0xWFM9201`
-  for every expression it builds afterwards. This interpreter builds every
-  expression on its own and is not affected.
-
-A `BPMNInterpreter` that is built anew for every step, as the engine does,
-shows neither difference.
+The messages of a step have the codes `0xWFM9200` to `0xWFM9214`.
 
 ## How the framework is used
 
@@ -225,7 +236,8 @@ Three points differ from an interpreter of statements or expressions:
 * **Nested traversals.** The expressions of a process are built while the
   process is traversed. `WorkflowInterpreter#buildCalculation` restores the
   shared data afterwards (calculation, setter, stack of frame layouts), whether
-  the expression could be built or not.
+  the expression could be built or not, so a failed build leaves nothing
+  behind for the expressions that follow.
 * **Cycles.** Flow nodes refer to each other in cycles: a sub-process starts
   its inner nodes, an inner end event completes the sub-process, a loop leads
   back to a merge. A calculation therefore keeps the `ElementCalculations` of
@@ -233,19 +245,26 @@ Three points differ from an interpreter of statements or expressions:
 
 ## Tests
 
-* [InterpreterParity](../../../../../../../test/java/de/monticore/bpmn/workflow/interpreter/InterpreterParity.java)
-  is the contract: it drives a `BPMNInterpreter` and a `ProcessInterpreter`
-  through random runs of a model with the same data and the same signals,
-  refused ones included, and compares them after every step: tokens, running
-  activities, waiting events and their order, iterations, events that occurred,
-  the trace, how the instance ended, the enabled signals and the findings with
-  their texts. It also stores and restores instances on the way.
-* `ProcessInterpreterParityTest` applies it to the models of this package and
-  to the examples of the engine, `ProcessInterpreterCorpusParityTest` to a
-  corpus of 90 models with one model per construct and combinations of them
-  (`src/test/resources/de/monticore/bpmn/workflow/interpreter/corpus`).
 * `ProcessInterpreterTest`, `ProcessInterpreterActivitiesTest` and
-  `ProcessInterpreterGatewaysTest` test the API and the constructs directly.
+  `ProcessInterpreterGatewaysTest` play fixed scenarios and state what a model
+  has to do: the API, the constructs, the messages with their texts.
+* [RandomRuns](../../../../../../../test/java/de/monticore/bpmn/workflow/interpreter/RandomRuns.java)
+  drives instances of a model with random data and random signals, refused
+  ones included, and checks what has to hold in every run, whatever the model
+  is. One interpreter serves all runs; every step is also taken on an instance
+  of an interpreter that is built anew for the run, and both have to log the
+  same and to be in the same state afterwards: tokens, running activities,
+  waiting events and their order, iterations, events that occurred, the trace,
+  how the instance ended, the enabled signals, the values and the findings
+  with their texts. A copy taken before a step keeps the state from before the
+  step, and now and then a run goes on with an instance that has been written
+  slot by slot, the way an engine restores one. The runs do not state what a
+  model has to do.
+* `ProcessInterpreterRandomRunsTest` applies the runs to the models of this
+  package and to the examples of the engine, `ProcessInterpreterCorpusTest` to
+  a [corpus](../../../../../../../test/resources/de/monticore/bpmn/workflow/interpreter/corpus)
+  of 90 models with one model per construct and combinations of them. Both
+  check that the runs reached what a model is there for.
 
 ```
 gradle :WorkflowDSL:test --tests "de.monticore.bpmn.workflow.interpreter.*"
@@ -253,9 +272,7 @@ gradle :WorkflowDSL:test --tests "de.monticore.bpmn.workflow.interpreter.*"
 
 ## Further Information
 
-* [BPMNInterpreter](../../interpreter/BPMNInterpreter.java)
 * [Workflow language](../../../../../../grammars/de/monticore/bpmn/Workflow.md)
-* [Workflow engine](../../../../../../../../../WorkflowEngine/src/main/java/de/monticore/bpmn/engine/WorkflowEngine.md)
 * [Process engine](../../../../../../../../../WorkflowEngine/src/main/java/de/monticore/bpmn/workflow/engine/ProcessEngine.md)
 * [MontiCore Interpreter documentation](https://github.com/MontiCore/monticore/blob/dev/monticore-runtime/src/main/java/de/monticore/interpreter/Interpreter.md)
 * [Project root: MontiCore @github](https://github.com/MontiCore/monticore)

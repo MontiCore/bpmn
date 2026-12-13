@@ -14,10 +14,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * The constructs of the Workflow language beyond sequences and exclusive gateways: the scenarios of
- * {@code ControlFlowTest} of the existing engine.
- */
+/** The constructs of the Workflow language beyond sequences and exclusive gateways. */
 public class ProcessEngineControlFlowTest extends AbstractProcessEngineTest {
   
   @Test

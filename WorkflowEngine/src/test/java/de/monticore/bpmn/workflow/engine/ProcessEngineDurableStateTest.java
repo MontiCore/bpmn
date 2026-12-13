@@ -19,15 +19,14 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
- * The scenarios of {@code DurableStateTest} of the existing engine. Its stored state is a JSON
- * text; here it is the objects of the class diagram, which a store keeps as rows. The scenarios
- * about the JSON text are replaced by the same statements about the rows.
+ * The state of an instance is durable. It consists of the objects of the class diagram, which a
+ * store keeps as rows; a new engine over the same store goes on where the other one stopped.
  */
 public class ProcessEngineDurableStateTest extends AbstractProcessEngineTest {
   
   /** Two parallel branches: after one of them, its token waits at the merge for the other one. */
   protected static final String SHIPMENT = """
-      package de.monticore.bpmn.engine;
+      package de.monticore.bpmn.workflow.engine;
       
       process Shipment {
         start event Ordered;
@@ -91,7 +90,7 @@ public class ProcessEngineDurableStateTest extends AbstractProcessEngineTest {
     assertTrue(trail(continued).contains("EVENT_OCCURRED Shipped"));
   }
   
-  /** Replaces {@code testTheStateIsReadableAsJson}. */
+  /** The stored state of an instance can be read row by row: tokens and values. */
   @Test
   public void testTheStateIsReadableAsRows() {
     final ProcessEngine engine = new ProcessEngine();
@@ -118,7 +117,7 @@ public class ProcessEngineDurableStateTest extends AbstractProcessEngineTest {
         .getStringVal().isEmpty() && amount.getObjectVal().isEmpty());
   }
   
-  /** Replaces {@code testTheJsonNamesAFlowTheWayTheStateDoes}. */
+  /** The token of a sequence flow names the flow by the two elements it connects. */
   @Test
   public void testATokenNamesItsFlowByItsEnds() {
     final ProcessEngine engine = new ProcessEngine();
@@ -138,11 +137,7 @@ public class ProcessEngineDurableStateTest extends AbstractProcessEngineTest {
     assertEquals(1, flows.get(0).getNumber());
   }
   
-  /**
-   * Replaces {@code testAStateThatWasStoredWithAnEscapedArrowIsStillRead}. There is no older form
-   * of the stored state here; what corresponds to it is a state that the engine did not write
-   * itself.
-   */
+  /** A state that the engine did not write itself is read and continued. */
   @Test
   public void testAStateThatWasWrittenByHandIsReadAndContinued() {
     // rows as a database holds them: a definition with its source, an instance with two tokens

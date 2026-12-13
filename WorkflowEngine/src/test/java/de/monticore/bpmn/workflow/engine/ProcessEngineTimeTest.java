@@ -34,7 +34,7 @@ public class ProcessEngineTimeTest extends AbstractProcessEngineTest {
   protected static final LocalDateTime CUT = LocalDateTime.parse("2026-01-01T08:00:00.999999");
   
   protected static final String REPEATING = """
-      package de.monticore.bpmn.engine;
+      package de.monticore.bpmn.workflow.engine;
       
       process Reminding {
         start event Requested;

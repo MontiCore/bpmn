@@ -1,0 +1,21 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.engine.timers;
+
+/* A task with an interrupting and two non-interrupting boundary timers that are due at the same time. The interrupting one is declared between the others: when it occurs, the task is cancelled and the timer declared after it is not armed anymore, although it is due. */
+process TimerRace {
+  start event Start;
+  task Work {
+    boundary event Yankee catch noninterrupt timer [after PT1H];
+    boundary event Zulu catch timer [after PT1H];
+    boundary event Echo catch noninterrupt timer [after PT1H];
+  }
+  task AfterYankee;
+  task AfterZulu;
+  task AfterEcho;
+  end event Done;
+
+  Start -> Work -> Done;
+  Yankee -> AfterYankee -> Done;
+  Zulu -> AfterZulu -> Done;
+  Echo -> AfterEcho -> Done;
+}

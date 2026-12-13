@@ -13,9 +13,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Tests how the {@link ProcessInterpreter} executes inclusive, complex and event based gateways
- * and the events of every kind. Every scenario is played on {@code BPMNInterpreter} as well, cf.
- * {@link Scenario}: a test states what has to happen, and the scenario assures that both
- * interpreters do the same.
+ * and the events of every kind. Every test plays a fixed sequence of signals on an instance, cf.
+ * {@link Scenario}, and states after every step what has to have happened.
  */
 public class ProcessInterpreterGatewaysTest extends AbstractScenarioTest {
   

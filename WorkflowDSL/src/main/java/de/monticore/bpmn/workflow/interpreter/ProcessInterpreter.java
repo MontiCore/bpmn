@@ -66,15 +66,14 @@ import java.util.Set;
  * behavior must not start, complete or trigger anything in the instance that executes it, such a
  * step inside a step is refused with an {@link IllegalStateException}.
  *
- * <p>The interpreter reports through {@link Log}, the one log of the JVM, as
- * {@code BPMNInterpreter} does. A signal that is refused and an expression that cannot be evaluated
- * are errors in the log, and a step stops executing as soon as the log has a new error. So a step
- * failed if and only if it added an error to the log; the caller compares the findings before and
- * after the step. Therefore building an interpreter and executing a step must not overlap with
- * anything else that logs, e.g., with a step in another thread. As the log is set up by default,
- * an error ends the JVM. A caller switches that off for the time of a step
- * ({@code Log.enableFailQuick(false)}) and takes the errors of the step out of the log before it
- * switches it on again, as {@code WorkflowEngine#guarded} does.
+ * <p>The interpreter reports through {@link Log}, the one log of the JVM. A signal that is refused
+ * and an expression that cannot be evaluated are errors in the log, and a step stops executing as
+ * soon as the log has a new error. So a step failed if and only if it added an error to the log;
+ * the caller compares the findings before and after the step. Therefore building an interpreter
+ * and executing a step must not overlap with anything else that logs, e.g., with a step in another
+ * thread. As the log is set up by default, an error ends the JVM. A caller switches that off for
+ * the time of a step ({@code Log.enableFailQuick(false)}) and takes the errors of the step out of
+ * the log before it switches it on again, as {@code ProcessEngine#guarded} does.
  *
  * <p>What does not belong to the process is answered as follows. A frame that this interpreter did
  * not create is refused by every method with an {@link IllegalArgumentException}. For a flow node,
@@ -301,7 +300,6 @@ public class ProcessInterpreter extends AbstractInterpreterForBasicSymbols {
    * for an event; and after a finding the remaining activities are left as they are. The method
    * does not return for an activity that repeats without end, i.e., whose loop condition stays
    * true and that has no maximum: every completion starts its next iteration without a finding.
-   * {@code BPMNInterpreter} behaves the same.
    *
    * @param instance the instance
    */

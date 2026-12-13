@@ -156,7 +156,7 @@ public class ProcessStateMapperTest extends AbstractProcessEngineTest {
     assertEquals(Map.of("amount", 65, "approved", true, "ratio", 3.0, "code", "abc"), mapper
         .readVariables(frame));
     
-    // what does not fit is refused with the text of the existing engine
+    // what does not fit is refused
     assertEquals("The value '7.5' does not fit the data object 'amount' of the type 'int'.",
         assertThrows(IllegalArgumentException.class, () -> mapper.setVariable(frame, "amount", 7.5))
             .getMessage());

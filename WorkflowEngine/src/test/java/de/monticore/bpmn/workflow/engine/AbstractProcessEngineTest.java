@@ -42,7 +42,7 @@ public abstract class AbstractProcessEngineTest {
       "../WorkflowDSL/src/test/resources/de/monticore/bpmn/workflow/interpreter/corpus");
   
   protected static final String ORDER_V1 = """
-      package de.monticore.bpmn.engine;
+      package de.monticore.bpmn.workflow.engine;
       
       process Order {
         data amount : int;
@@ -64,7 +64,7 @@ public abstract class AbstractProcessEngineTest {
   
   /** Same process, one activity more; deployed as version 2. */
   protected static final String ORDER_V2 = """
-      package de.monticore.bpmn.engine;
+      package de.monticore.bpmn.workflow.engine;
       
       process Order {
         data amount : int;

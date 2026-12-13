@@ -1,0 +1,19 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.engine.timers;
+
+/* A task with a time-out that starts it again and a reminder, both due after one hour. When the time-out occurs, the task is cancelled and started again in the same step, so the reminder is armed with a new due date while its old one is still among the timers that were due when the call began. */
+process TimerRestartsItsTask {
+  start event Start;
+  merge xor Again;
+  task Work {
+    boundary event TimeOut catch timer [after PT1H];
+    boundary event Reminder catch noninterrupt timer [after PT1H];
+  }
+  task Remind;
+  end event Done;
+  end event Reminded;
+
+  Start -> Again -> Work -> Done;
+  TimeOut -> Again;
+  Reminder -> Remind -> Reminded;
+}

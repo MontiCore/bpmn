@@ -18,8 +18,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Tests how the {@link ProcessInterpreter} executes activities and scopes: sub-processes, loop and
  * multi-instance markers, terminate events, errors and the cancellation of what is inside a
- * sub-process. Every scenario is played on {@code BPMNInterpreter} as well, cf. {@link Scenario}:
- * a test states what has to happen, and the scenario assures that both interpreters do the same.
+ * sub-process. Every test plays a fixed sequence of signals on an instance, cf. {@link Scenario},
+ * and states after every step what has to have happened.
  */
 public class ProcessInterpreterActivitiesTest extends AbstractScenarioTest {
   
@@ -124,12 +124,15 @@ public class ProcessInterpreterActivitiesTest extends AbstractScenarioTest {
   @Test
   public void testTransactionAndAdHocSubProcess() {
     final Scenario scenario = new Scenario(load(MODELS + "TransactionAdHoc")).set("fine", false);
-    final List<String> limitations = scenario.interpreter.getLimitations();
-    assertEquals(scenario.reference.getLimitations(), limitations);
-    assertTrue(limitations.stream().anyMatch(limitation -> limitation.startsWith(
-        "0xWFM9221 Transaction 'Booking'")), limitations.toString());
-    assertTrue(limitations.stream().anyMatch(limitation -> limitation.startsWith(
-        "0xWFM9222 Ad-hoc sub-process 'Prepare'")), limitations.toString());
+    assertEquals(List.of("0xWFM9221 Transaction 'Booking' is executed like an embedded sub-process;"
+        + " cancellation and compensation are not executed.",
+        "0xWFM9226 Event 'Booking.OnCancel' cancels a transaction, which is not executed: it only"
+            + " passes its token on.",
+        "0xWFM9226 Event 'Booking.Cancelled' cancels a transaction, which is not executed: it only"
+            + " passes its token on.",
+        "0xWFM9222 Ad-hoc sub-process 'Prepare' is executed like an embedded sub-process; its"
+            + " completion condition and its ordering are not evaluated."), scenario.interpreter
+                .getLimitations());
     
     assertEquals(List.of("EVENT_OCCURRED Start", "ACTIVITY_STARTED Booking",
         "EVENT_OCCURRED Booking.Begin", "ACTIVITY_STARTED Booking.Reserve"), scenario.start());
@@ -504,7 +507,6 @@ public class ProcessInterpreterActivitiesTest extends AbstractScenarioTest {
   public void testCallActivities() {
     final Scenario scenario = new Scenario(load(MODELS + "CallActivity"));
     final List<String> limitations = scenario.interpreter.getLimitations();
-    assertEquals(scenario.reference.getLimitations(), limitations);
     assertEquals(3, limitations.size(), limitations.toString());
     assertTrue(limitations.stream().allMatch(limitation -> limitation.startsWith(
         "0xWFM9220 Call activity")), limitations.toString());
@@ -749,7 +751,7 @@ public class ProcessInterpreterActivitiesTest extends AbstractScenarioTest {
   @Test
   public void testStartingGoesOnAfterTheInstanceHasEnded() {
     final ASTWFProcess process = loadModel(MODELS + "LooseEndEvents").getWFProcess();
-    // the CoCos reject these events; the interpreters execute them
+    // the CoCos reject these events; the interpreter executes them
     assertFalse(Log.getFindings().isEmpty());
     assertTrue(Log.getFindings().stream().map(Finding::getMsg).allMatch(message -> message.matches(
         "0xWFM20\\d\\d .*")), Log.getFindings().toString());

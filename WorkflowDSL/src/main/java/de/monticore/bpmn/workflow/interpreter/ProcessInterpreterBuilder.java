@@ -4,7 +4,6 @@ package de.monticore.bpmn.workflow.interpreter;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
 
-import de.monticore.bpmn.interpreter.WorkflowCommonExpressionsInterpreter;
 import de.monticore.bpmn.types3.WorkflowTypeCheck3;
 import de.monticore.bpmn.workflow.WorkflowMill;
 import de.monticore.bpmn.workflow._ast.ASTWFProcess;
@@ -33,10 +32,10 @@ import java.util.List;
  * slots of the control flow state use them; the builder checks that.
  *
  * <p>Building has two effects beyond the interpreter it returns. It initializes the type check of
- * the Workflow language again, as {@code BPMNInterpreterBuilder} does: there is one type check per
- * JVM, so the types that have been derived so far are forgotten, and a type check that another
- * language has set up in the same JVM is replaced. And it uses {@link Log}, the one log of the
- * JVM: building must not overlap with anything else that logs, cf. {@link ProcessInterpreter}.
+ * the Workflow language again: there is one type check per JVM, so the types that have been
+ * derived so far are forgotten, and a type check that another language has set up in the same JVM
+ * is replaced. And it uses {@link Log}, the one log of the JVM: building must not overlap with
+ * anything else that logs, cf. {@link ProcessInterpreter}.
  * What the type check reports about an expression while the interpreter is built is not left in
  * the log; it is reported whenever the expression is evaluated. For that the builder switches off
  * for the time of building that an error ends the JVM, and restores the setting afterwards.

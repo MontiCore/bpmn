@@ -49,8 +49,6 @@ The possible options are:
 | `-v,--version`             | Prints version information.                                                                                                |
 | `-ref,--reference <file>`  | Parses the file as a reference process model and checks if the input process model specified by `-i` is conform to it.    |
 | `-m,--map <string>`        | Specify the names of stereotypes that are used as incarnation mappings in the concrete model. Default: `incarnates`        |
-| `-x,--execute <script>`    | Executes the input process model with the workflow engine and prints what happens. The script (optional) drives the instance; `-` reads its commands from the standard input. |
-| `-var,--variable <n=v>`    | An initial value of a data object for the execution, e.g., `-var amount=150`. May be given several times.                 |
 
 
 ### Small Example Workflow Model
@@ -158,44 +156,31 @@ the artifact path has to be set to `doc/` using the option `-path`:
 java -jar WorkflowCLI/target/libs/BPMN.jar -i doc/de/monticore/bpmn/examples/OrderToDeliveryWorkflow.wfm -path doc/ -pp
 ```
 
-### Step 5: Executing a model
+## Executing Process Models
 
-The tool can execute a process model with the
-[Workflow Engine](WorkflowEngine/src/main/java/de/monticore/bpmn/engine/WorkflowEngine.md).
-It deploys the model, starts one instance and prints every step. Without a
-script the instance is driven automatically:
+The project can execute the models of the Workflow DSL. The
+[process engine](WorkflowEngine/src/main/java/de/monticore/bpmn/workflow/engine/ProcessEngine.md)
+is a library that an application embeds: it deploys a model, starts instances
+and drives them forward when the application completes a task, triggers an
+event or says that time has passed.
 
-```shell
-java -jar WorkflowCLI/target/libs/BPMN.jar -i doc/PaperAuthoring.wfm -x
+```java
+ProcessEngine engine = new ProcessEngine();
+engine.deployFile(Path.of("WorkflowEngine/examples/Order.wfm"));
+
+BPMNInstance instance = engine.start("Order", Map.of("amount", 150));
+engine.completeTask(instance.getInstanceId(), "Check");
+engine.getEnabledSignals(instance.getInstanceId());   // [Approve]
 ```
 
-A script drives the instance step by step, lets time pass for timers and states
-what is expected. The folder [`WorkflowEngine/examples`](WorkflowEngine/examples/README.md)
-contains models with scripts, e.g., an approval with a reminder and a timeout:
-
-```shell
-java -jar WorkflowCLI/target/libs/BPMN.jar -i WorkflowEngine/examples/Approval.wfm -x WorkflowEngine/examples/Approval.script
-```
-
-The commands of a script can also be typed. With `-` as the script the tool
-reads one command per line from the standard input; `help` lists the commands
-and `exit` ends the run:
-
-```shell
-java -jar WorkflowCLI/target/libs/BPMN.jar -i WorkflowEngine/examples/Order.wfm -x -
-```
-
-The `OrderToDeliveryWorkflow` from above can be executed as well. The objects of
-its data objects, whose types come from the class diagram, are given as plain
-data in the script:
-
-```shell
-java -jar WorkflowCLI/target/libs/BPMN.jar -i WorkflowEngine/examples/OrderToDeliveryWorkflow.wfm -path WorkflowEngine/examples -x WorkflowEngine/examples/OrderToDeliveryWorkflow.script
-```
-
-The project contains a second engine, the
-[process engine](WorkflowEngine/src/main/java/de/monticore/bpmn/workflow/engine/ProcessEngine.md).
-It executes the same models with an
+The engine delegates the execution of a model to an
 [interpreter on the MontiCore interpreter framework](WorkflowDSL/src/main/java/de/monticore/bpmn/workflow/interpreter/ProcessInterpreter.md)
-and keeps the state of its instances as objects of a class diagram. It is a
-library for applications; the tool does not use it.
+and keeps the state of its instances as objects of the class diagram
+[`BPMNState`](WorkflowEngine/src/main/resources/de/monticore/bpmn/workflow/engine/state/BPMNState.cd).
+An application that generates its persistence from class diagrams adds this
+diagram to its own and gets the tables of the engine the same way it gets its
+own.
+
+The folder [`WorkflowEngine/examples`](WorkflowEngine/examples/README.md)
+contains models with scenarios, e.g., an approval with a reminder and a
+timeout. The BPMN tool does not execute models.

@@ -31,15 +31,12 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /**
- * The examples in the folder {@code examples} as tests of the engine. The existing engine runs
- * them with scripts ({@code Order.script}, {@code Order.default.script}, ...) that a runner reads;
- * this engine has neither. Every test here is one of those scenarios, step by step and with the
- * same expectations, written in Java. The models are read from the folder {@code examples}; they
- * are the ones the existing engine runs.
+ * The examples in the folder {@code examples} as tests of the engine. Every test is one scenario
+ * of an example, step by step and with its expectations. The models are read from the folder
+ * {@code examples}; a model can have several scenarios.
  *
- * <p>As with the runner, the clock of an example starts on 2026-01-01 at 08:00 UTC, time passes
- * only when the scenario says so, and the timers that become due meanwhile occur one after the
- * other at their due dates.
+ * <p>The clock of an example starts on 2026-01-01 at 08:00 UTC, time passes only when the scenario
+ * says so, and the timers that become due meanwhile occur one after the other at their due dates.
  */
 public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
   
@@ -52,7 +49,7 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
    * Approval
    * ====================================================================== */
   
-  /** {@code Approval.script}: the reminder occurs once, then the timeout cancels the approval. */
+  /** Approval: the reminder occurs once, then the timeout cancels the approval. */
   @Test
   public void testApproval() {
     final Example example = new Example("Approval");
@@ -70,7 +67,7 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
     example.expectStatus(BPMNStatus.COMPLETED);
   }
   
-  /** {@code Approval.intime.script}: the approval is given in time, both timers are dropped. */
+  /** Approval (intime): the approval is given in time, both timers are dropped. */
   @Test
   public void testApprovalInTime() {
     final Example example = new Example("Approval");
@@ -84,7 +81,7 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
    * Deadlock
    * ====================================================================== */
   
-  /** {@code Deadlock.script}: the instance cannot continue and is marked as failed. */
+  /** Deadlock: the instance cannot continue and is marked as failed. */
   @Test
   public void testDeadlock() {
     final Example example = new Example("Deadlock");
@@ -99,8 +96,8 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
    * ====================================================================== */
   
   /**
-   * {@code MonthlyTimesheet.script}: the regular case: submitted in time, no violations, released
-   * by the reviewer.
+   * MonthlyTimesheet: the regular case: submitted in time, no violations, released by the
+   * reviewer.
    */
   @Test
   public void testMonthlyTimesheet() {
@@ -119,8 +116,8 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
   }
   
   /**
-   * {@code MonthlyTimesheet.absence.script}: an absence is entered during the review: the review
-   * is withdrawn and recording starts again.
+   * MonthlyTimesheet (absence): an absence is entered during the review: the review is withdrawn
+   * and recording starts again.
    */
   @Test
   public void testMonthlyTimesheetAbsence() {
@@ -145,7 +142,7 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
     example.complete("Review", Map.of("correct", true));
     example.complete("Release");
     example.expectStatus(BPMNStatus.COMPLETED);
-    // the script ends with the command that prints the history; here the log is read instead
+    // the log of the instance shows it: one absence, and the hours were recorded twice
     final List<BPMNLogEntry> log = example.log();
     assertEquals(BPMNLogKind.INSTANCE_STARTED, log.get(0).getKind());
     assertEquals(BPMNLogKind.INSTANCE_COMPLETED, log.get(log.size() - 1).getKind());
@@ -157,8 +154,8 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
   }
   
   /**
-   * {@code MonthlyTimesheet.reminder.script}: the employee is late: the reminder is sent once,
-   * recording stays possible.
+   * MonthlyTimesheet (reminder): the employee is late: the reminder is sent once, recording stays
+   * possible.
    */
   @Test
   public void testMonthlyTimesheetReminder() {
@@ -184,7 +181,7 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
    * Offer
    * ====================================================================== */
   
-  /** {@code Offer.script}: the payment arrives in time, so the timer is dropped. */
+  /** Offer: the payment arrives in time, so the timer is dropped. */
   @Test
   public void testOffer() {
     final Example example = new Example("Offer");
@@ -198,7 +195,7 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
     example.expectStatus(BPMNStatus.COMPLETED);
   }
   
-  /** {@code Offer.expired.script}: nobody pays: after seven days the timer wins the race. */
+  /** Offer (expired): nobody pays: after seven days the timer wins the race. */
   @Test
   public void testOfferExpired() {
     final Example example = new Example("Offer");
@@ -213,7 +210,7 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
    * Order
    * ====================================================================== */
   
-  /** {@code Order.script}: the order is above 100, so the conditional branch is taken. */
+  /** Order: the order is above 100, so the conditional branch is taken. */
   @Test
   public void testOrder() {
     final Example example = new Example("Order");
@@ -227,8 +224,8 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
   }
   
   /**
-   * {@code Order.default.script}: the amount is set when the check is completed; 20 takes the
-   * default branch.
+   * Order (default): the amount is set when the check is completed; 20 takes the default
+   * branch.
    */
   @Test
   public void testOrderDefault() {
@@ -246,9 +243,9 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
    * ====================================================================== */
   
   /**
-   * {@code OrderToDeliveryWorkflow.script}: the example of the README. Its data objects have types
-   * of a class diagram; here their objects are given as plain data. The conditions of the process
-   * read their attributes.
+   * OrderToDeliveryWorkflow: the example of the README. Its data objects have types of a class
+   * diagram; here their objects are given as plain data. The conditions of the process read their
+   * attributes.
    */
   @Test
   public void testOrderToDeliveryWorkflow() {
@@ -277,8 +274,7 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
   }
   
   /**
-   * {@code OrderToDeliveryWorkflow.unavailable.script}: a product is not available: the order is
-   * cancelled.
+   * OrderToDeliveryWorkflow (unavailable): a product is not available: the order is cancelled.
    */
   @Test
   public void testOrderToDeliveryWorkflowUnavailable() {
@@ -299,7 +295,7 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
    * Shipment
    * ====================================================================== */
   
-  /** {@code Shipment.script}: a parallel split and an inclusive split with both extras chosen. */
+  /** Shipment: a parallel split and an inclusive split with both extras chosen. */
   @Test
   public void testShipment() {
     final Example example = new Example("Shipment");
@@ -326,7 +322,7 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
    * Validation
    * ====================================================================== */
   
-  /** {@code Validation.script}: a sub-process that ends on its own, and a review done twice. */
+  /** Validation: a sub-process that ends on its own, and a review done twice. */
   @Test
   public void testValidation() {
     final Example example = new Example("Validation");
@@ -343,8 +339,8 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
   }
   
   /**
-   * {@code Validation.invalid.script}: the data is invalid: the error leaves the sub-process via
-   * its boundary event.
+   * Validation (invalid): the data is invalid: the error leaves the sub-process via its boundary
+   * event.
    */
   @Test
   public void testValidationInvalid() {
@@ -362,8 +358,7 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
   
   /**
    * @param content names and values in turns
-   * @return an object as plain data, as the scripts give it: a map from the names of the
-   * attributes to their values, whole numbers as {@code Long}
+   * @return an object as plain data: a map from the names of the attributes to their values
    */
   protected static Map<String, Object> data(final Object... content) {
     final Map<String, Object> data = new LinkedHashMap<>();

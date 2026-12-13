@@ -24,9 +24,6 @@ import java.util.Optional;
 /** What the tests of the {@link ProcessInterpreter} share: loading models and finding nodes. */
 public abstract class AbstractProcessInterpreterTest extends AbstractTest {
   
-  /** The models of the tests of {@code BPMNInterpreter}. */
-  protected static final String INTERPRETER_MODELS = "de.monticore.bpmn.interpreter.";
-  
   /** The models of the tests of {@link ProcessInterpreter}. */
   protected static final String MODELS = "de.monticore.bpmn.workflow.interpreter.";
   

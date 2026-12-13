@@ -1,0 +1,22 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.engine.timers;
+
+/* An exclusive event based gateway in front of two timers that are due at the same time and a message: the first timer wins and disarms the other one, which is due as well. The loop arms the timers again. */
+process TimerGatewayRace {
+  message reply : String;
+
+  start event Start;
+  merge xor Again;
+  split receive first Wait;
+  event Whiskey catch timer [after PT2H];
+  event Delta catch timer [after PT2H];
+  event Reply catch message reply;
+  task AfterWhiskey;
+  task AfterDelta;
+  end event Done;
+
+  Start -> Again -> Wait;
+  Wait -> Whiskey -> AfterWhiskey -> Again;
+  Wait -> Delta -> AfterDelta -> Again;
+  Wait -> Reply -> Done;
+}

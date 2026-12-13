@@ -29,7 +29,7 @@ public class ProcessEngineStaleDeadlineTest extends AbstractProcessEngineTest {
   protected static final Instant START = Instant.parse("2026-12-05T08:00:00Z");
   
   protected static final Path MODELS = Path.of(
-      "src/test/resources/de/monticore/bpmn/workflow/engine/parity");
+      "src/test/resources/de/monticore/bpmn/workflow/engine/timers");
   
   /** @return the source of a model of this package */
   protected static String model(final String name) {

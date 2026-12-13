@@ -168,7 +168,7 @@ public class ProcessEngineElementNameTest extends AbstractProcessEngineTest {
     symbolPaths.put(interpreterModels, List.of(LANGUAGE_RESOURCES));
     symbolPaths.put(interpreterModels.resolve("corpus"), List.of(LANGUAGE_RESOURCES));
     symbolPaths.put(Path.of("examples"), List.of(Path.of("examples")));
-    symbolPaths.put(Path.of("src/test/resources/de/monticore/bpmn/workflow/engine/parity"), List
+    symbolPaths.put(Path.of("src/test/resources/de/monticore/bpmn/workflow/engine/timers"), List
         .of());
     int deployed = 0;
     final List<String> refusedForNames = new ArrayList<>();

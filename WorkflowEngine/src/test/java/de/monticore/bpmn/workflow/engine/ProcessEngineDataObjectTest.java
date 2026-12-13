@@ -16,11 +16,9 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
- * Data objects whose type is defined by a class diagram: the scenarios of {@code DataObjectTest} of
- * the existing engine. The existing engine stores a map of attributes as JSON and an object of the
- * application as a reference that a resolver looks up. The new engine does neither: every object is
- * held by reference, a map as well. The scenarios that are about JSON and the resolver are
- * therefore replaced by what corresponds to them here.
+ * Data objects whose type is defined by a class diagram. The engine holds every object by
+ * reference, a map of attributes as well as an object of the application: it neither copies an
+ * object nor converts it.
  */
 public class ProcessEngineDataObjectTest extends AbstractProcessEngineTest {
   
@@ -97,7 +95,7 @@ public class ProcessEngineDataObjectTest extends AbstractProcessEngineTest {
     assertEquals(List.of("Reorder"), engine.getEnabledSignals(instance.getInstanceId()));
   }
   
-  /** Replaces {@code testPlainDataIsStoredWithTheInstance}: a map is not turned into JSON. */
+  /** A map of attributes is held by reference; nothing converts it on its way. */
   @Test
   public void testAMapIsHeldByReferenceWithTheInstance() {
     final ProcessEngine engine = new ProcessEngine().withSymbolPath(SYMBOLS);
@@ -121,7 +119,7 @@ public class ProcessEngineDataObjectTest extends AbstractProcessEngineTest {
     assertEquals(2, ((Map<?, ?>) read).get("numberOfOrderedProducts"));
   }
   
-  /** Replaces {@code testTextsInPlainDataAreStoredAsTheyAre}: no escape sequences anywhere. */
+  /** A text is kept character by character, inside an object and as a value of its own. */
   @Test
   public void testTextsAreStoredAsTheyAre() {
     final ProcessEngine engine = new ProcessEngine().withSymbolPath(SYMBOLS);
@@ -181,8 +179,8 @@ public class ProcessEngineDataObjectTest extends AbstractProcessEngineTest {
   }
   
   /**
-   * The scenario of the same name of the existing engine, without the resolver: the instance holds
-   * the reference itself.
+   * An object of the application: the instance holds the reference itself, and the process sees
+   * what the application changes in the object.
    */
   @Test
   public void testObjectsOfTheApplicationAreStoredAsReferencesAndReadLive() {
@@ -203,10 +201,7 @@ public class ProcessEngineDataObjectTest extends AbstractProcessEngineTest {
     assertEquals(List.of("Ship"), engine.getEnabledSignals(instance.getInstanceId()));
   }
   
-  /**
-   * Replaces {@code testAnObjectThatCannotBeStoredIsRejected}: there is no object that cannot be
-   * stored anymore, an object of any class is held by reference.
-   */
+  /** There is no object that cannot be stored: an object of any class is held by reference. */
   @Test
   public void testAnObjectOfAnyClassIsAccepted() {
     final ProcessEngine engine = new ProcessEngine().withSymbolPath(SYMBOLS);

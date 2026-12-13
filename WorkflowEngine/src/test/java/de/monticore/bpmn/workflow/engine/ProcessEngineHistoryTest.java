@@ -17,10 +17,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
-/**
- * The log of an instance records every execution of an activity. The scenarios of {@code
- * HistoryTest} of the existing engine; its history log is the log of the instance here.
- */
+/** The log of an instance records every execution of an activity. */
 public class ProcessEngineHistoryTest extends AbstractProcessEngineTest {
   
   protected long count(final List<String> trail, final String entry) {
@@ -72,7 +69,7 @@ public class ProcessEngineHistoryTest extends AbstractProcessEngineTest {
     instance = engine.completeTask(instance.getInstanceId(), "Try", Map.of("ok", true));
     assertEquals(BPMNStatus.COMPLETED, instance.getStatus());
     
-    // the existing engine calls the kind EVENT_THROWN; the class diagram calls it EVENT_OCCURRED
+    // the events of the process are in the log as well, each with the kind EVENT_OCCURRED
     assertEquals(List.of("INSTANCE_STARTED ", "EVENT_OCCURRED Start", "ACTIVITY_STARTED Try",
         "ACTIVITY_ENDED Try", "ACTIVITY_STARTED Try", "ACTIVITY_ENDED Try", "EVENT_OCCURRED Done",
         "INSTANCE_COMPLETED "), trail(engine, instance.getInstanceId()));
@@ -111,11 +108,9 @@ public class ProcessEngineHistoryTest extends AbstractProcessEngineTest {
   }
   
   /**
-   * Replaces {@code testTheHistoryCanBeReadWhileItIsWritten}: there is no history log of its own
-   * anymore, the log is a part of the instance and the store holds it. So the store is read while
-   * instances with growing logs are saved to it. The same number of events is written; a new
-   * instance begins with every tenth event, so that the store gets new instances all the time and
-   * not only at the beginning.
+   * The log is a part of the instance and the store holds it. So the store is read while instances
+   * with growing logs are saved to it. A new instance begins with every tenth event, so that the
+   * store gets new instances all the time and not only at the beginning.
    */
   @Test
   public void testTheLogCanBeReadWhileItIsWritten() throws InterruptedException {

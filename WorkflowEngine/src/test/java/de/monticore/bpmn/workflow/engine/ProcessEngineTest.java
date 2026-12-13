@@ -12,7 +12,10 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** The scenarios of {@code WorkflowEngineTest} of the existing engine. */
+/**
+ * The basic scenarios: an instance runs to its end, a deployment gets a version, an instance keeps
+ * the version it was started with, the log is written, and instances are independent.
+ */
 public class ProcessEngineTest extends AbstractProcessEngineTest {
   
   @Test

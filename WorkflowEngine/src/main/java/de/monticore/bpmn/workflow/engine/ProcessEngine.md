@@ -24,11 +24,6 @@ An application that generates its persistence from class diagrams adds this
 diagram to its own and gets the tables of the engine the same way it gets its
 own.
 
-It is the second engine of the language. The first one is the
-[Workflow engine](../../engine/WorkflowEngine.md) on `BPMNInterpreter`. Both
-offer the same operations and behave alike; the tests of this package compare
-them call by call, see [Differences to the Workflow engine](#differences-to-the-workflow-engine).
-
 ## Architecture
 
 The engine is a **library**: it runs inside the application, it is not a server.
@@ -395,112 +390,38 @@ a deadlock, e.g., a parallel merge waits for a branch that was never activated.
 Messages and signals are not correlated by the engine: a throwing event passes
 its token on, a catching event waits for `triggerEvent`.
 
-There is no command line tool and no script language for this engine. The
-[examples](../../../../../../../../examples/README.md) of the Workflow engine are
-executed as tests, see [Tests](#tests).
+The engine has no command line tool and no input language of its own; an
+application calls it. The
+[examples](../../../../../../../../examples/README.md) are executed as tests,
+see [Tests](#tests).
 
 ## What is executed
 
-What the `ProcessInterpreter` executes, see "What is executed" and
-"Differences to BPMNInterpreter" in its
-[description](../../../../../../../../../WorkflowDSL/src/main/java/de/monticore/bpmn/workflow/interpreter/ProcessInterpreter.md)
-and the table of constructs in the description of the
-[Workflow engine](../../engine/WorkflowEngine.md). The constructs that are
-executed in a simplified way are the same; `getLimitations` lists those of a
-deployed version.
+What the `ProcessInterpreter` executes, see "What is executed" in its
+[description](../../../../../../../../../WorkflowDSL/src/main/java/de/monticore/bpmn/workflow/interpreter/ProcessInterpreter.md):
+the table of constructs and the constructs that are executed in a simplified
+way. `getLimitations` lists those of a deployed version.
+
+The engine adds time to that: an event with a timer occurs when its deadline
+is executed, see [Deadlines](#deadlines).
 
 Not implemented: data flow along the `in`/`out` sets of activities and the
 items of a multi-instance activity over a collection, optimistic locking of
 instances in a store that several engines share, and the migration of running
 instances to another version.
 
-## Differences to the Workflow engine
-
-| Workflow engine | Process engine |
-|---|---|
-| executes with `BPMNInterpreter`, built anew for every call | executes with `ProcessInterpreter`, built once per version |
-| four repositories: definitions, instances, jobs, history | one store for the classes of `BPMNState`; deadlines and log belong to the instance |
-| the state of an instance is a `PersistentProcessState`, e.g., as JSON | objects of `BPMNToken` and `BPMNValue` |
-| a map or a list is stored as JSON and comes back as what was read from there | the instance refers to the object it was given |
-| an object of the application needs a `DataObjectResolver`; any other object is refused | every object is referred to; no resolver |
-| `executeDueJobs` returns the jobs that were executed | `executeDueDeadlines` returns the instances after their timer events, one entry per executed deadline |
-| `EVENT_THROWN` in the history | `EVENT_OCCURRED` in the log |
-| points in time as the clock gives them | UTC, cut to microseconds |
-| `getVariables` in the order of the model | `getVariables` in the order of the names |
-| `ProcessDefinition#getLimitations` | `ProcessEngine#getLimitations(definitionId)` |
-| the application completes every task | additionally `TaskHandler` |
-| `WorkflowRunner`, scripts, `-x` of the command line tool | none; the scenarios of the scripts are tests |
-
-Timers that are due at the same time: the Workflow engine executes them in the
-order in which its job repository returns them. With the repository in memory
-that is the order in which the jobs were stored; a job that was stored again
-keeps its place. The process engine has the rule of the section
-[Deadlines](#deadlines). Both orders are the same for the timers of one
-instance that one call armed. They can differ for timers that different calls
-armed and for timers of several instances.
-
-A timer that an earlier timer of the same call disarmed or armed again: the
-Workflow engine executes the list of jobs it read at the beginning of the call
-to its end. For an event that is not armed anymore it writes a failed step
-into its history and stores the job again, with one retry less and the reason;
-an event that has been armed again occurs at once, before its new due time,
-and the job of the new due time is lost with the old one, because a job is
-found by the instance and the name of its event. The process
-engine skips such a deadline, see [Deadlines](#deadlines).
-
-Three more points in which the process engine refuses what the Workflow engine
-accepts:
-
-* a number that its data object cannot hold unchanged: the Workflow engine
-  converts every whole number for an integral data object with `intValue()` and
-  every number for a `float` or `double` one with `doubleValue()`. So it stores
-  5,000,000,000 in a data object of the type `int` as 705,032,704, the `long`
-  2^53 + 1 in one of the type `double` as 2^53 and the `BigDecimal` 0.1 as the
-  `double` next to it, and it converts a number of any class, e.g., an
-  `AtomicInteger`. The process engine refuses these values, see [Data](#data);
-* boundary events of the same name at two tasks of one level: the Workflow
-  engine deploys the model and keeps one job for both timers; the process
-  engine refuses the model, see
-  [Deployment and versioning](#deployment-and-versioning);
-* stored state that names what the model does not have: the Workflow engine
-  leaves it out with a warning (`0xWFE0102`, `0xWFE0103`); the process engine
-  fails the call, see [How one call works](#how-one-call-works).
-
-Apart from these points the two engines behave alike, call by call: what a call
-returns or throws, with the same messages, the status, what is enabled, the
-values, the tokens and their order, the log and the deadlines.
-
 ## Tests
 
-* [EngineParity](../../../../../../../test/java/de/monticore/bpmn/workflow/engine/EngineParity.java)
-  is the contract: it drives a Workflow engine and a process engine through
-  random runs of a model with the same calls and the same clock, refused calls,
-  restarts and passing time included, and compares them after every call.
-  `ProcessEngineParityTest` applies it to the
-  [examples](../../../../../../../../examples/README.md), to the models of the
-  tests of the interpreter with their corpus, to the models that the tests of
-  the Workflow engine use and to models that aim at timers (due together,
-  repeating, by the calendar, disarmed or armed again by another timer), 100
-  runs per model. Where the candidate skips a timer that an earlier timer of
-  the call disarmed or armed again, the comparison checks that both engines
-  agreed up to the turn of that timer, also in what they held for the event of
-  the timer (nothing, or the same timer with the same new due time), and that
-  the reference failed on it or let it occur, counts the case and ends the
-  run; what follows the skipped timer in such a call is not compared. Two
-  tests of `ProcessEngineParityTest` give the candidate a defect at such a
-  timer and expect the comparison to notice it.
-  `ReferenceEngineBehaviourTest` records what the Workflow engine does in the
-  cases of the section
-  [Differences to the Workflow engine](#differences-to-the-workflow-engine).
-* `ProcessEngineExamplesTest` executes the scenarios of the scripts of the
-  examples, one test per script, written in Java.
 * `ProcessEngineTest`, `ProcessEngineControlFlowTest`,
   `ProcessEngineDataObjectTest`, `ProcessEngineDurableStateTest`,
-  `ProcessEngineFailureTest`, `ProcessEngineHistoryTest` and
-  `ProcessEngineTimerJobTest` are the scenarios of the tests of the Workflow
-  engine on this API. `ProcessEngineRestartTest`, `ProcessEngineTaskHandlerTest`,
-  `ProcessEngineDeploymentTest`, `ProcessEngineTimeTest` and
-  `ProcessStateMapperTest` test what is new.
+  `ProcessEngineFailureTest`, `ProcessEngineHistoryTest`,
+  `ProcessEngineTimerJobTest`, `ProcessEngineRestartTest`,
+  `ProcessEngineTaskHandlerTest`, `ProcessEngineDeploymentTest`,
+  `ProcessEngineTimeTest` and `ProcessStateMapperTest` play fixed scenarios
+  and state what the engine has to do.
+* `ProcessEngineExamplesTest` executes the
+  [examples](../../../../../../../../examples/README.md), one test per
+  scenario of an example.
 * `ProcessEngineStaleDeadlineTest` (a deadline that another one of the same
   call disarmed or armed again), `ProcessEngineValueRangeTest` (every primitive
   type and `String`, the limits of what is held, the refusals),
@@ -512,18 +433,38 @@ values, the tokens and their order, the log and the deadlines.
   this description.
 * `ProcessEngineRowOrderTest` and `ProcessEngineTimerRowOrderTest` run over a
   store that returns its rows in an arbitrary order.
+* [EngineRuns](../../../../../../../test/java/de/monticore/bpmn/workflow/engine/EngineRuns.java)
+  drives two engines through random runs of a model with the same calls and
+  the same clock, refused calls and passing time included, and compares after
+  every call what an application sees of them: what the call returns or
+  throws, the status, what is enabled, the values, the tokens and their order,
+  the log and the deadlines. The first engine runs through over a store in
+  memory. The second one is disturbed the way operation disturbs an engine: at
+  points that the run chooses it is replaced by a new engine over the same
+  store, and in every third run its store returns the rows in an arbitrary
+  order. Neither may show. The runs do not state what a model has to do: an
+  error that an engine makes in the same way whether it is disturbed or not
+  passes them.
+* `ProcessEngineRandomRunsTest` applies the runs to the examples, to the
+  models of the tests of the interpreter with their corpus, to models that the
+  language rejects, to the models that the tests of this package use and to
+  [models that aim at timers](../../../../../../../test/resources/de/monticore/bpmn/workflow/engine/timers)
+  (due together, repeating, by the calendar, disarmed or armed again by another
+  timer), 100 runs per model. Two of its tests give an engine a defect and
+  expect the runs to notice it. One test records a defect of the front end of
+  the language that the runs keep away from both engines: the outgoing flows
+  of a node in front of a flow block get their order by chance, so it changes
+  from one parse of a model to the next.
 * `BPMNStateDiagramTest` reads the class diagram and compares it with the state
-  classes. `ProcessEngineIndependenceTest` makes sure that this package uses
-  neither the Workflow engine nor `BPMNInterpreter` nor Gson.
+  classes, `InMemoryBPMNStateStoreTest` tests the store in memory.
 
 ```
-gradle :WorkflowEngine:test --tests "de.monticore.bpmn.workflow.engine.*"
+gradle :WorkflowEngine:test
 ```
 
 ## Further Information
 
 * [ProcessInterpreter](../../../../../../../../../WorkflowDSL/src/main/java/de/monticore/bpmn/workflow/interpreter/ProcessInterpreter.md)
-* [Workflow engine](../../engine/WorkflowEngine.md)
 * [Workflow language](../../../../../../../../../WorkflowDSL/src/main/grammars/de/monticore/bpmn/Workflow.md)
 * [Examples](../../../../../../../../examples/README.md)
 * [MontiCore Interpreter documentation](https://github.com/MontiCore/monticore/blob/dev/monticore-runtime/src/main/java/de/monticore/interpreter/Interpreter.md)
