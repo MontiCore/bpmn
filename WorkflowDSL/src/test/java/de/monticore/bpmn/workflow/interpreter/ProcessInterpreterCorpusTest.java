@@ -1235,8 +1235,9 @@ public class ProcessInterpreterCorpusTest extends AbstractProcessInterpreterTest
     final Reached reached = explore("K23InlineEventGateways");
     assertEquals(RUNS, reached.coverage.finishedRuns, reached.toString());
     assertStep(reached, "COMPLETED [CD], STARTED After");
-    // completing the task removes the second token that waits in front of it
-    assertEquals(0, reached.steps("COMPLETED After, STARTED After"), reached.toString());
+    // the second token waits if the task is still running, and starts the task once more
+    assertStep(reached, "COMPLETED After, STARTED After");
+    assertEquals(7 * RUNS, kind(reached, "ACTIVITY_COMPLETED"), reached.toString());
   }
   
   /** An exclusive event based gateway written inline. */

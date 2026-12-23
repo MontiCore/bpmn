@@ -498,14 +498,16 @@ public class ProcessInterpreterGatewaysTest extends AbstractScenarioTest {
   }
   
   /**
-   * The winner of a race takes one token from every flow behind the gateway, also from flows on
-   * which a token waits because its target is still busy.
+   * Every token of the gateway is a race of its own: while a race is open, the tokens of the next
+   * ones wait in front of the alternatives, and the winner takes away what belongs to its race
+   * only. The task wins with its first instance and goes on with its second one while the others
+   * race for the next token.
    */
   @Test
-  public void testTheWinnerRemovesOneTokenPerAlternative() {
+  public void testEveryTokenIsARaceOfItsOwn() {
     final Scenario scenario = new Scenario(load(MODELS + "EventBasedGateway"));
     scenario.start();
-    // the gateway is reached twice more while the task is in its second instance
+    // the gateway is reached twice more before the first race is decided
     scenario.restoreToken("FromStartToEntry").restoreToken("FromStartToEntry");
     assertEquals(List.of("EVENT_DISARMED Alarm", "EVENT_DISARMED TooLate",
         "ACTIVITY_REPEATED GetCall", "EVENT_ARMED Alarm", "EVENT_ARMED TooLate"), scenario.complete(
@@ -513,14 +515,74 @@ public class ProcessInterpreterGatewaysTest extends AbstractScenarioTest {
     assertEquals(List.of("FromWaitToGetCall", "FromWaitToGetCall", "FromWaitToAlarm",
         "FromWaitToTooLate"), scenario.tokens());
     
-    // the event cancels the task with its completed instance; the second token starts it anew
-    assertEquals(List.of("ACTIVITY_CANCELLED GetCall", "EVENT_DISARMED TooLate",
-        "EVENT_OCCURRED Alarm", "ACTIVITY_STARTED GetCall", "ACTIVITY_STARTED Flee"), scenario
-            .occur("Alarm"));
-    assertEquals(List.of(), scenario.tokens());
-    assertEquals(0, scenario.iterations("GetCall"));
+    // the event wins the second race: the task goes on, its token for that race is gone
+    assertEquals(List.of("EVENT_DISARMED TooLate", "EVENT_OCCURRED Alarm", "EVENT_ARMED Alarm",
+        "EVENT_ARMED TooLate", "ACTIVITY_STARTED Flee"), scenario.occur("Alarm"));
+    assertEquals(List.of("FromWaitToGetCall"), scenario.tokens());
+    assertEquals(1, scenario.iterations("GetCall"));
     assertEquals(List.of("GetCall", "Flee"), scenario.running());
+    
+    // the second instance belongs to the first race and decides nothing
+    assertEquals(List.of("ACTIVITY_COMPLETED GetCall", "ACTIVITY_STARTED GetCall",
+        "ACTIVITY_STARTED Talk"), scenario.complete("GetCall"));
+    assertEquals(List.of(), scenario.tokens());
+    assertEquals(List.of("Alarm", "TooLate"), scenario.waiting());
+    
+    // the task wins the third race
+    assertEquals(List.of("EVENT_DISARMED Alarm", "EVENT_DISARMED TooLate",
+        "ACTIVITY_REPEATED GetCall"), scenario.complete("GetCall"));
+    assertEquals(List.of("ACTIVITY_COMPLETED GetCall"), scenario.complete("GetCall"));
+    scenario.complete("Talk");
+    scenario.complete("Talk");
+    scenario.complete("Flee");
+    // three tokens arrived at the gateway, three branches went on
+    assertEquals(3, scenario.thrown().stream().filter("Done"::equals).count());
+    assertTrue(scenario.isFinished());
     assertEquals(List.of(), scenario.findings);
+  }
+  
+  /**
+   * A receive task without a single instance is not started; its branch goes on at once, so it wins
+   * the race, whether the events have been armed before or not.
+   */
+  @Test
+  public void testAReceiveTaskWithoutInstancesWinsTheRace() {
+    final Scenario scenario = new Scenario(load(MODELS + "EventBasedNoInstance")).set("callers", 0);
+    
+    assertEquals(List.of("EVENT_OCCURRED Start", "ACTIVITY_STARTED Talk"), scenario.start().stream()
+        .filter(entry -> !entry.endsWith("Alarm")).toList());
+    assertEquals(List.of(), scenario.tokens());
+    assertEquals(List.of(), scenario.waiting());
+    assertEquals(List.of("ACTIVITY_COMPLETED Talk", "EVENT_OCCURRED Done"), scenario.complete(
+        "Talk"));
+    assertTrue(scenario.isFinished());
+    assertEquals(List.of(), scenario.findings);
+  }
+  
+  /** An alternative to which two flows of the gateway lead takes part in the race once. */
+  @Test
+  public void testTwoFlowsToOneAlternative() {
+    final ASTWFProcess process = load(MODELS + "EventBasedTwoFlows");
+    final List<String> begin = List.of("EVENT_OCCURRED Start", "ACTIVITY_STARTED GetCall",
+        "EVENT_ARMED Alarm");
+    final Scenario called = new Scenario(process);
+    assertEquals(begin, called.start());
+    assertEquals(List.of(), called.tokens());
+    assertEquals(List.of("EVENT_DISARMED Alarm", "ACTIVITY_COMPLETED GetCall",
+        "ACTIVITY_STARTED Talk"), called.complete("GetCall"));
+    assertEquals(List.of("ACTIVITY_COMPLETED Talk", "EVENT_OCCURRED Done"), called.complete(
+        "Talk"));
+    assertTrue(called.isFinished());
+    assertEquals(List.of(), called.findings);
+    
+    final Scenario alarmed = new Scenario(process);
+    assertEquals(begin, alarmed.start());
+    assertEquals(List.of("ACTIVITY_CANCELLED GetCall", "EVENT_OCCURRED Alarm",
+        "ACTIVITY_STARTED Flee"), alarmed.occur("Alarm"));
+    assertEquals(List.of("ACTIVITY_COMPLETED Flee", "EVENT_OCCURRED Done"), alarmed.complete(
+        "Flee"));
+    assertTrue(alarmed.isFinished());
+    assertEquals(List.of(), alarmed.findings);
   }
   
   /** Event based gateways without incoming flow start on their own in a level without start. */
@@ -569,10 +631,13 @@ public class ProcessInterpreterGatewaysTest extends AbstractScenarioTest {
     assertEquals(begin, scenario.start());
     // the task took the token of the first gateway, the one of the second gateway waits
     assertEquals(List.of("FromSecondToHear"), scenario.tokens());
-    // the task wins at both gateways; the token that waited for it is gone as well
+    // the task wins at both gateways; the token that waited for it starts it once more
     assertEquals(List.of("EVENT_DISARMED Bored", "EVENT_DISARMED Tired", "ACTIVITY_COMPLETED Hear",
-        "ACTIVITY_STARTED Answer"), scenario.complete("Hear"));
+        "ACTIVITY_STARTED Hear", "ACTIVITY_STARTED Answer"), scenario.complete("Hear"));
     assertEquals(List.of(), scenario.tokens());
+    assertEquals(List.of("ACTIVITY_COMPLETED Hear"), scenario.complete("Hear"));
+    assertEquals(List.of("ACTIVITY_COMPLETED Answer", "ACTIVITY_STARTED Answer",
+        "EVENT_OCCURRED Done"), scenario.complete("Answer"));
     assertEquals(List.of("ACTIVITY_COMPLETED Answer", "EVENT_OCCURRED Done"), scenario.complete(
         "Answer"));
     assertTrue(scenario.isFinished());
@@ -592,14 +657,14 @@ public class ProcessInterpreterGatewaysTest extends AbstractScenarioTest {
         "EVENT_OCCURRED Done"), bored.complete("Leave"));
     assertEquals(List.of(), bored.findings);
     
-    // the event of the second gateway wins first: it also removes the token in front of the task,
-    // so the task is not running anymore when the other event occurs
+    // the event of the second gateway wins first: the race at the first gateway is still open, so
+    // the task is started anew and is cancelled when the other event occurs
     final Scenario tired = new Scenario(process);
     tired.start();
-    assertEquals(List.of("ACTIVITY_CANCELLED Hear", "EVENT_OCCURRED Tired",
+    assertEquals(List.of("ACTIVITY_CANCELLED Hear", "EVENT_OCCURRED Tired", "ACTIVITY_STARTED Hear",
         "ACTIVITY_STARTED Leave"), tired.occur("Tired"));
     assertEquals(List.of(), tired.tokens());
-    assertEquals(List.of("EVENT_OCCURRED Bored"), tired.occur("Bored"));
+    assertEquals(List.of("ACTIVITY_CANCELLED Hear", "EVENT_OCCURRED Bored"), tired.occur("Bored"));
     assertEquals(List.of("FromBoredToLeave"), tired.tokens());
     assertEquals(List.of(), tired.findings);
   }
@@ -622,12 +687,14 @@ public class ProcessInterpreterGatewaysTest extends AbstractScenarioTest {
     assertEquals(List.of("ACTIVITY_COMPLETED AfterEither", "ACTIVITY_STARTED AfterEither",
         "EVENT_OCCURRED Done"), scenario.complete("AfterEither"));
     assertEquals(1, scenario.tokens().size());
-    // behind the event based merge the token that waits is removed when the task is completed
-    assertEquals(List.of("ACTIVITY_COMPLETED AfterFirst", "EVENT_OCCURRED Done"), scenario.complete(
-        "AfterFirst"));
+    // behind the event based merge as well: a merge decides nothing, its second token waits
+    assertEquals(List.of("ACTIVITY_COMPLETED AfterFirst", "ACTIVITY_STARTED AfterFirst",
+        "EVENT_OCCURRED Done"), scenario.complete("AfterFirst"));
     assertEquals(List.of(), scenario.tokens());
     assertEquals(List.of("ACTIVITY_COMPLETED AfterEither", "EVENT_OCCURRED Done"), scenario
         .complete("AfterEither"));
+    assertEquals(List.of("ACTIVITY_COMPLETED AfterFirst", "EVENT_OCCURRED Done"), scenario.complete(
+        "AfterFirst"));
     assertTrue(scenario.isFinished());
     assertEquals(List.of(), scenario.findings);
   }
@@ -652,7 +719,7 @@ public class ProcessInterpreterGatewaysTest extends AbstractScenarioTest {
   
   /**
    * Event based gateways that are written into the flows: whatever follows the exclusive split
-   * takes part in the race, and the rule for the losers also applies behind a merge of that type.
+   * takes part in the race; behind a merge of that type there is no race.
    */
   @Test
   public void testInlineEventBasedGateways() {
@@ -674,10 +741,12 @@ public class ProcessInterpreterGatewaysTest extends AbstractScenarioTest {
     assertEquals(List.of("ACTIVITY_COMPLETED C", "ACTIVITY_STARTED After"), scenario.complete("C"));
     assertEquals(List.of("ACTIVITY_COMPLETED D"), scenario.complete("D"));
     assertEquals(1, scenario.tokens().size());
-    // completing the task behind that merge removes the token that waits in front of the task
+    // the task behind that merge runs once per token
+    assertEquals(List.of("ACTIVITY_COMPLETED After", "ACTIVITY_STARTED After",
+        "EVENT_OCCURRED Done"), scenario.complete("After"));
+    assertEquals(List.of(), scenario.tokens());
     assertEquals(List.of("ACTIVITY_COMPLETED After", "EVENT_OCCURRED Done"), scenario.complete(
         "After"));
-    assertEquals(List.of(), scenario.tokens());
     assertEquals(List.of("Call", "Mail", "Visit", "Visit.Talk"), scenario.running());
     
     // a plain task wins the race: the others are cancelled in the order of the flows of the split

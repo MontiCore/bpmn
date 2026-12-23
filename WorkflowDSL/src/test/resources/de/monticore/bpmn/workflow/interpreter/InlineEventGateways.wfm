@@ -5,8 +5,8 @@ package de.monticore.bpmn.workflow.interpreter;
  * Event based gateways that are written into the flows. The front end does not check them, so
  * anything can follow the exclusive split: an event that waits, an event that just occurs, a
  * task, a task with two instances and a sub-process race. The merge of the type 'receive all'
- * waits for every branch, the one of the type 'receive first' passes every token on; completing
- * the task behind it removes a token that still waits in front of that task.
+ * waits for every branch, the one of the type 'receive first' passes every token on, so the task
+ * behind it runs once per token.
  */
 process InlineEventGateways {
   message payment : String;

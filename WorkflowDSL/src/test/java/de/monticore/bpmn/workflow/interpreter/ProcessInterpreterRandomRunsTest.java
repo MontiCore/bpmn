@@ -1194,6 +1194,47 @@ public class ProcessInterpreterRandomRunsTest extends AbstractProcessInterpreter
     assertEquals(1, coverage.maxRunningAtOnce, coverage.toString());
   }
   
+  /**
+   * A receive task whose number of instances is read from a data object. Without any instance its
+   * branch goes on at once, and the event must not lead to a second branch.
+   */
+  @Test
+  public void testEventBasedNoInstance() {
+    final Coverage coverage = explore(load(MODELS + "EventBasedNoInstance"));
+    assertFinishedUnlessAValueIsMissing(coverage);
+    assertEquals(1, coverage.maxRunningAtOnce, coverage.toString());
+    assertTrue(coverage.traceKind("ACTIVITY_REPEATED") > RUNS, coverage.toString());
+    assertTrue(coverage.traceKind("ACTIVITY_CANCELLED") > RUNS / 4, coverage.toString());
+    // a task that is skipped wins before the event is armed
+    assertTrue(coverage.traceKind("EVENT_ARMED") < coverage.finishedRuns, coverage.toString());
+  }
+  
+  /** Two flows to each alternative of an exclusive event based gateway: one branch goes on. */
+  @Test
+  public void testEventBasedTwoFlows() {
+    final Coverage coverage = explore(load(MODELS + "EventBasedTwoFlows"));
+    assertEquals(RUNS, coverage.finishedRuns, coverage.toString());
+    assertEquals(1, coverage.maxRunningAtOnce, coverage.toString());
+    assertEquals(0, coverage.maxTokensOnOneFlow, coverage.toString());
+    assertEquals(2 * RUNS, coverage.traceKind("ACTIVITY_STARTED"), coverage.toString());
+    assertEquals(RUNS, coverage.traceKind("EVENT_ARMED"), coverage.toString());
+  }
+  
+  /**
+   * Many tokens at one exclusive event based gateway. The process always offers another one, so
+   * no run finishes. Who wins is stated by {@link ProcessInterpreterRacesTest}.
+   */
+  @Test
+  public void testEventBasedRaces() {
+    final Coverage coverage = explore(load(MODELS + "EventBasedRaces"));
+    assertOnlyMissingValuesEndRuns(coverage);
+    assertEquals(0, coverage.finishedRuns, coverage.toString());
+    // both receive tasks and the task that sends the tokens
+    assertEquals(3, coverage.maxRunningAtOnce, coverage.toString());
+    assertTrue(coverage.maxTokensOnOneFlow > 3, coverage.toString());
+    assertTrue(coverage.maxIterations > 5, coverage.toString());
+  }
+  
   /** Merges that pass every token on, with two branches that arrive in the same step. */
   @Test
   public void testMergeConsumption() {
@@ -1201,10 +1242,10 @@ public class ProcessInterpreterRandomRunsTest extends AbstractProcessInterpreter
     assertEquals(RUNS, coverage.finishedRuns, coverage.toString());
     assertEquals(2, coverage.maxRunningAtOnce, coverage.toString());
     assertEquals(1, coverage.maxTokensOnOneFlow, coverage.toString());
-    // the task behind the exclusive merge runs twice, the one behind the event based merge once
-    assertEquals(3 * RUNS, coverage.traceKind("ACTIVITY_STARTED"), coverage.toString());
-    assertEquals(3 * RUNS, coverage.traceKind("ACTIVITY_COMPLETED"), coverage.toString());
-    assertEquals(8 * RUNS, coverage.traceKind("EVENT_OCCURRED"), coverage.toString());
+    // the task behind each of the merges runs twice
+    assertEquals(4 * RUNS, coverage.traceKind("ACTIVITY_STARTED"), coverage.toString());
+    assertEquals(4 * RUNS, coverage.traceKind("ACTIVITY_COMPLETED"), coverage.toString());
+    assertEquals(9 * RUNS, coverage.traceKind("EVENT_OCCURRED"), coverage.toString());
   }
   
   /** Conditions at a parallel split and at a merge, which are not evaluated. */

@@ -49,6 +49,7 @@ import de.se_rwth.commons.logging.Log;
 import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -819,9 +820,14 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   
   /** Produces one token on every outgoing flow. */
   protected MICalculationVoid produceTokens(final ASTFlowElement node) {
-    final TokenPlace[] outgoing = iData.getProcessLayout().getTokenPlaces(node.getOutgoingsList());
+    return produceTokens(node.getOutgoingsList());
+  }
+  
+  /** Produces one token on every one of the flows. */
+  protected MICalculationVoid produceTokens(final List<SequenceFlow> flows) {
+    final TokenPlace[] places = iData.getProcessLayout().getTokenPlaces(flows);
     return frame -> {
-      for (TokenPlace place : outgoing) {
+      for (TokenPlace place : places) {
         place.addToken(frame);
       }
     };
@@ -963,16 +969,19 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   
   /**
    * Starts an activity: it is running from now on and its first iteration begins. An activity that
-   * is skipped is not started, it passes its token on at once.
+   * is skipped is not started, it passes its token on at once; behind an event based gateway that
+   * decides the race, because its branch goes on.
    */
   protected MICalculationVoid startActivity(final ASTWFActivity activity) {
     final ActivityPlace place = iData.getProcessLayout().getActivityPlace(activity);
     final MICalculationBoolean isSkipped = isSkipped(activity);
+    final MICalculationVoid cancelEventBasedAlternatives = cancelEventBasedAlternatives(activity);
     final MICalculationVoid leave = leave(activity);
     final MICalculationVoid beginIteration = beginIteration(activity);
     return frame -> {
       place.resetIterations(frame);
       if (isSkipped.calculate(frame)) {
+        cancelEventBasedAlternatives.calculate(frame);
         leave.calculate(frame); // the activity is not executed at all
         return;
       }
@@ -1310,50 +1319,96 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   }
   
   /**
-   * Cancels the branches that lost the race at an exclusive event based gateway. Which gateways
-   * the winner follows and which alternatives they have is known when the calculation is built;
-   * whether an alternative is waiting resp. running is read when it is executed.
+   * Decides a race at an exclusive event based gateway: the alternatives that lost it are
+   * withdrawn, so that exactly one branch goes on. Which gateways the winner follows and which
+   * alternatives they have is known when the calculation is built; where an alternative stands is
+   * read when it is executed.
    *
-   * @param winner the event that has been triggered or the receive task that has been completed
+   * <p>Every token that arrives at the gateway is a race of its own. If a race is still open when
+   * the next token arrives, the tokens of the next one wait in front of the alternatives, and they
+   * stay there when the open race is decided: then the next one begins. An activity that repeats
+   * wins with its first completion. It goes on with its other iterations while the next race runs,
+   * and their completions decide nothing.
+   *
+   * @param winner the event that has been triggered or the activity that has been completed; the
+   * completion is not counted yet
    */
   protected MICalculationVoid cancelEventBasedAlternatives(final ASTFlowElement winner) {
     final ProcessLayout layout = iData.getProcessLayout();
-    MICalculationVoid cancel = MICalculationVoid.NOOP_CALC;
-    for (SequenceFlow incoming : winner.getIncomingsList()) {
-      final ASTFlowElement source = incoming.getSource();
-      if (!layout.isGateway(source) || !layout.gatewayType(source).isExclusiveEventBased()) {
-        continue;
-      }
-      for (SequenceFlow alternative : source.getOutgoingsList()) {
-        final TokenPlace token = layout.getTokenPlace(alternative);
-        final MICalculationVoid removeToken = token::removeToken;
-        cancel = cancel.getChainedBefore(removeToken);
-        final ASTFlowElement target = alternative.getTarget();
-        if (target == winner) {
-          continue;
-        }
-        if (target instanceof ASTWFEvent event) {
-          final EventPlace place = layout.getEventPlace(event);
-          final MICalculationVoid disarm = frame -> {
-            if (place.isWaiting(frame)) {
-              disarm(frame, place);
-            }
-          };
-          cancel = cancel.getChainedBefore(disarm);
-        }
-        else if (target instanceof ASTWFActivity activity) {
-          final ActivityPlace place = layout.getActivityPlace(activity);
-          final MICalculationVoid cancelActivity = cancelActivity(activity);
-          final MICalculationVoid cancelRunning = frame -> {
-            if (place.isRunning(frame)) {
-              cancelActivity.calculate(frame);
-            }
-          };
-          cancel = cancel.getChainedBefore(cancelRunning);
+    final List<ASTFlowElement> gateways = winner.getIncomingsList().stream().map(
+        SequenceFlow::getSource).filter(source -> layout.isGateway(source) && layout.gatewayType(
+            source).isExclusiveEventBased()).distinct().toList();
+    if (gateways.isEmpty()) {
+      return MICalculationVoid.NOOP_CALC;
+    }
+    MICalculationVoid withdrawOthers = MICalculationVoid.NOOP_CALC;
+    for (ASTFlowElement gateway : gateways) {
+      for (SequenceFlow alternative : getAlternatives(gateway)) {
+        if (alternative.getTarget() != winner) {
+          withdrawOthers = withdrawOthers.getChainedBefore(withdrawAlternative(alternative));
         }
       }
     }
-    return cancel;
+    if (!(winner instanceof ASTWFActivity activity)) {
+      return withdrawOthers;
+    }
+    final ActivityPlace place = layout.getActivityPlace(activity);
+    final MICalculationVoid decide = withdrawOthers;
+    return frame -> {
+      if (place.getIterations(frame) == 0) {
+        decide.calculate(frame);
+      }
+    };
+  }
+  
+  /**
+   * Withdraws an alternative from a race that is decided. One that takes part is stopped. One that
+   * does not take part yet has the token of the race still in front of it, and that token is
+   * removed; this holds for an activity that repeats, i.e., that has won an earlier race.
+   *
+   * @param alternative the flow from the event based gateway to the alternative
+   */
+  protected MICalculationVoid withdrawAlternative(final SequenceFlow alternative) {
+    final ProcessLayout layout = iData.getProcessLayout();
+    final TokenPlace token = layout.getTokenPlace(alternative);
+    if (alternative.getTarget() instanceof ASTWFEvent event) {
+      final EventPlace place = layout.getEventPlace(event);
+      return frame -> {
+        if (place.isWaiting(frame)) {
+          disarm(frame, place);
+        }
+        else {
+          token.removeToken(frame);
+        }
+      };
+    }
+    if (alternative.getTarget() instanceof ASTWFActivity activity) {
+      final ActivityPlace place = layout.getActivityPlace(activity);
+      final MICalculationVoid cancelActivity = cancelActivity(activity);
+      // completed iterations mean that it has won, but not for a sub-process whose inner flow is
+      // executed: that one completes on its own, which decides nothing
+      final boolean decides = !layout.isExecutedInside(activity);
+      return frame -> {
+        final boolean hasWonBefore = decides && place.getIterations(frame) > 0;
+        if (place.isRunning(frame) && !hasWonBefore) {
+          cancelActivity.calculate(frame);
+        }
+        else {
+          token.removeToken(frame);
+        }
+      };
+    }
+    return token::removeToken;
+  }
+  
+  /**
+   * @return the flows from an exclusive event based gateway to its alternatives, one flow per
+   * alternative: an element to which several flows lead takes part in a race once
+   */
+  protected List<SequenceFlow> getAlternatives(final ASTFlowElement gateway) {
+    final Set<ASTFlowElement> targets = new HashSet<>();
+    return gateway.getOutgoingsList().stream().filter(flow -> targets.add(flow.getTarget()))
+        .toList();
   }
   
   /** Start events are alternatives: once one occurred, the others do not start this instance. */
@@ -1453,8 +1508,8 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   /**
    * Executes a gateway; its incoming tokens have been consumed. A merge and a parallel split
    * produce a token on every outgoing flow, an exclusive split takes one flow, an inclusive and a
-   * complex split take every flow whose condition holds. An event based split produces a token on
-   * every outgoing flow as well: all its branches are armed, the events decide how the instance
+   * complex split take every flow whose condition holds. An event based split produces a token for
+   * every one of its branches: all of them are armed, the events decide how the instance
    * continues.
    */
   protected MICalculationVoid executeGateway(final ASTFlowElement node) {
@@ -1474,7 +1529,8 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
       return runBehavior.getChainedBefore(splitInclusive(node));
     }
     // event based: all branches are armed, the events decide how the instance continues
-    return runBehavior.getChainedBefore(produceTokens(node));
+    return runBehavior.getChainedBefore(type.isExclusiveEventBased() ? produceTokens(
+        getAlternatives(node)) : produceTokens(node));
   }
   
   /** Takes the first outgoing flow whose condition holds, the default flow otherwise. */

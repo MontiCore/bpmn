@@ -319,7 +319,9 @@ An instance that waits for a timer does not occupy a thread, it has a
 `BPMNDeadline`. The engine computes the due date from the `TimerCondition` of
 the model (`TimerCalculator`) at the moment the timer starts to run: when a
 catching event gets its token and when the activity of a boundary event starts.
-The deadline is removed as soon as the event is not armed anymore.
+The deadline is removed as soon as the event is not armed anymore. If a second
+token waits at an event based gateway, its timer starts to run when the race for
+the first one is decided.
 
 Something outside the engine has to say when time passes:
 

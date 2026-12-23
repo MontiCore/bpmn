@@ -189,7 +189,7 @@ instances have been laid out before.
 | Conditional flows of activities and events | every flow whose condition holds, the default flow otherwise |
 | Start events | without a trigger they occur at once; if all have a trigger, the first one that occurs starts the instance |
 | Intermediate and boundary events with a trigger | wait for `occur`; boundary events interrupt or not as modelled |
-| Exclusive event based gateway | the first event or receive task wins, the others are cancelled |
+| Exclusive event based gateway | the first event or receive task wins, the others are cancelled; see [Event based gateways](#event-based-gateways) |
 | Terminate end event | ends the instance, inside a sub-process only that sub-process |
 | Error end event and error boundary event | the error interrupts the sub-process and leaves it via the boundary event for that error; an error nobody catches fails the instance |
 | Embedded sub-processes | the inner flow is executed; the sub-process completes on its own |
@@ -224,6 +224,19 @@ its instances.
 
 The messages of a step have the codes `0xWFM9200` to `0xWFM9214`.
 
+### Event based gateways
+
+Every token that arrives at an exclusive event based gateway leads to exactly
+one of its branches. If a token arrives while the race for an earlier one is
+still open, it waits in front of the events and tasks behind the gateway, and
+its race begins as soon as the earlier one is decided. That is also the moment
+at which the timers behind the gateway start to run for it.
+
+A receive task that repeats wins the race with its first completion and goes on
+with its other iterations; they decide nothing, and the next race can be open
+meanwhile. A receive task that is skipped, because it has no instance or the
+condition of its `while` loop does not hold, wins at once.
+
 ## How the framework is used
 
 Three points differ from an interpreter of statements or expressions:
@@ -248,6 +261,9 @@ Three points differ from an interpreter of statements or expressions:
 * `ProcessInterpreterTest`, `ProcessInterpreterActivitiesTest` and
   `ProcessInterpreterGatewaysTest` play fixed scenarios and state what a model
   has to do: the API, the constructs, the messages with their texts.
+* `ProcessInterpreterRacesTest` sends many tokens to one event based gateway
+  and compares every step with the rule of the gateway written down in another
+  way, with a number for every token.
 * [RandomRuns](../../../../../../../test/java/de/monticore/bpmn/workflow/interpreter/RandomRuns.java)
   drives instances of a model with random data and random signals, refused
   ones included, and checks what has to hold in every run, whatever the model

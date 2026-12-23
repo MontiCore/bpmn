@@ -4,8 +4,8 @@ package de.monticore.bpmn.workflow.interpreter;
 /*
  * Merges that pass every token on, with two branches that arrive in the same step: the exclusive
  * merge and the event based merge of the type 'receive first' take one token at a time and fire
- * once per token. Completing the task behind the event based merge removes the token that waits
- * in front of that task.
+ * once per token. The task behind each of them runs twice; the second token waits in front of the
+ * task while it is running.
  */
 process MergeConsumption {
   start event Start;

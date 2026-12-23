@@ -233,6 +233,59 @@ public class ProcessEngineTimerJobTest extends AbstractProcessEngineTest {
     assertEquals(utc(START.plus(Duration.ofHours(36))), deadlines(engine).get(0).getDueAt());
   }
   
+  /**
+   * Two tokens at one event based gateway: the payment decides the race of the first one only.
+   * The race of the second one begins then, and its timer runs from that moment.
+   */
+  @Test
+  public void testATimerBehindAnEventBasedGatewayRunsAnewForTheNextToken() {
+    final ProcessEngine engine = new ProcessEngine(newStore());
+    engine.deploy("""
+        process TwoOrders {
+          message payment : String;
+          start event Start;
+          split and Both;
+          task First;
+          task Second;
+          merge xor Entry;
+          split receive first Wait;
+          event Paid catch message payment;
+          event Expired catch timer [after P7D];
+          task Ship;
+          task Cancel;
+          end event Done;
+          Start -> Both;
+          Both -> First -> Entry;
+          Both -> Second -> Entry;
+          Entry -> Wait;
+          Wait -> Paid -> Ship -> Done;
+          Wait -> Expired -> Cancel -> Done;
+        }
+        """);
+    final MutableClock clock = new MutableClock(START);
+    engine.withClock(clock);
+    final String id = engine.start("TwoOrders").getInstanceId();
+    engine.completeTask(id, "First");
+    engine.completeTask(id, "Second");
+    assertEquals(1, deadlines(engine).size());
+    assertEquals(utc(START.plus(Duration.ofDays(7))), deadlines(engine).get(0).getDueAt());
+    
+    clock.now = START.plus(Duration.ofDays(2));
+    engine.triggerEvent(id, "Paid");
+    
+    assertEquals(List.of("Paid", "Expired"), engine.getOpenEvents(id));
+    assertEquals(1, deadlines(engine).size());
+    assertEquals(utc(START.plus(Duration.ofDays(9))), deadlines(engine).get(0).getDueAt());
+    
+    // nobody pays for the second order
+    assertTrue(engine.executeDueDeadlines(START.plus(Duration.ofDays(8))).isEmpty());
+    assertEquals(1, engine.executeDueDeadlines(START.plus(Duration.ofDays(9))).size());
+    assertEquals(List.of(), engine.getOpenEvents(id));
+    assertEquals(List.of("Ship", "Cancel"), engine.getOpenActivities(id));
+    engine.completeTask(id, "Ship");
+    assertEquals(BPMNStatus.COMPLETED, engine.completeTask(id, "Cancel").getStatus());
+  }
+  
   protected static final String FRAGILE = """
       process Fragile {
         data ready : boolean;

@@ -1,0 +1,44 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * An exclusive event based gateway that any number of tokens can reach while its events wait:
+ * every completion of 'More' sends another one. The receive tasks are loops, so one of them can
+ * be skipped, and it can still be busy with an earlier token when the next one arrives.
+ */
+process EventBasedRaces {
+  data callAgain : boolean;
+  data mailAgain : boolean;
+  message call : String;
+  message mail : String;
+  signal alarm : String;
+  operation takeCall(in call);
+  operation takeMail(in mail);
+
+  start event Start;
+  merge xor Entry;
+  task More;
+  split and Fork;
+  split receive first Wait;
+  receive task GetCall while [callAgain] {
+    webservice = ##unspecified;
+    operation = takeCall;
+    message = call;
+  }
+  receive task GetMail while [mailAgain] {
+    webservice = ##unspecified;
+    operation = takeMail;
+    message = mail;
+  }
+  event Alarm catch signal alarm;
+  event TooLate catch timer [after P1D];
+  end event Done;
+
+  Start -> Entry -> More -> Fork;
+  Fork -> Entry;
+  Fork -> Wait;
+  Wait -> GetCall -> Done;
+  Wait -> GetMail -> Done;
+  Wait -> Alarm -> Done;
+  Wait -> TooLate -> Done;
+}

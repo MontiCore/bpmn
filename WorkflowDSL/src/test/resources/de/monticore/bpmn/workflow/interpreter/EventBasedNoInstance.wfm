@@ -1,0 +1,30 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A receive task behind an exclusive event based gateway whose number of instances is read from a
+ * data object. Without a single instance the task is not started and its branch goes on at once;
+ * the event is out then.
+ */
+process EventBasedNoInstance {
+  data callers : int;
+  message call : String;
+  signal alarm : String;
+  operation takeCall(in call);
+
+  start event Start;
+  split receive first Wait;
+  receive task GetCall count [callers] sequential {
+    webservice = ##unspecified;
+    operation = takeCall;
+    message = call;
+  }
+  event Alarm catch signal alarm;
+  task Talk;
+  task Flee;
+  end event Done;
+
+  Start -> Wait;
+  Wait -> Alarm -> Flee -> Done;
+  Wait -> GetCall -> Talk -> Done;
+}
