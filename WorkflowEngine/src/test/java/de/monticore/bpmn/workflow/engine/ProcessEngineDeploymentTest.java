@@ -34,7 +34,7 @@ public class ProcessEngineDeploymentTest extends AbstractProcessEngineTest {
     
     final BPMNDefinition definition = engine.deployFile(ORDER);
     
-    assertEquals("Order", definition.getProcessName());
+    assertEquals("Order", definition.getProcessModelName());
     assertEquals(1, definition.getVersion());
     assertEquals("Order:1", definition.getId());
     assertEquals(utc(START), definition.getDeployedAt());

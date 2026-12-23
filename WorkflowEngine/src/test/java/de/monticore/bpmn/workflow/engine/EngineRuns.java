@@ -600,7 +600,7 @@ public class EngineRuns {
     
     // what the process consists of
     final ProcessInterpreter structure = steady.deployedProcess(steadyDefinition).getInterpreter();
-    processName = steadyDefinition.getProcessName();
+    processName = steadyDefinition.getProcessModelName();
     activities = new ArrayList<>();
     events = new ArrayList<>();
     for (ASTFlowElement node : structure.getNodes()) {
@@ -617,9 +617,9 @@ public class EngineRuns {
   }
   
   protected String describe(final BPMNDefinition definition, final List<String> limitations) {
-    return definition.getId() + " " + definition.getProcessName() + " " + definition.getVersion()
-        + " " + definition.getDeployedAt() + " limitations " + limitations + System.lineSeparator()
-        + definition.getSource();
+    return definition.getId() + " " + definition.getProcessModelName() + " " + definition
+        .getVersion() + " " + definition.getDeployedAt() + " limitations " + limitations + System
+            .lineSeparator() + definition.getSource();
   }
   
   /**

@@ -390,7 +390,7 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
     /** @param model the name of the model in the folder of the examples */
     protected Example(final String model) {
       definition = engine.deployFile(EXAMPLES.resolve(model + ".wfm"));
-      assertEquals(model, definition.getProcessName());
+      assertEquals(model, definition.getProcessModelName());
       assertEquals(1, definition.getVersion());
     }
     
@@ -407,7 +407,7 @@ public class ProcessEngineExamplesTest extends AbstractProcessEngineTest {
     
     protected void start() {
       assertTrue(instanceId == null, "the example has been started already");
-      instanceId = engine.start(definition.getProcessName(), initialValues).getInstanceId();
+      instanceId = engine.start(definition.getProcessModelName(), initialValues).getInstanceId();
       noErrors();
     }
     

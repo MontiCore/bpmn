@@ -587,8 +587,8 @@ public class ProcessStateMapper {
     return resolved.orElseThrow(() -> new IllegalStateException(
         "0xWFE0209 The stored state of the instance '" + instance.getInstanceId() + "' names the "
             + kind + " '" + name + "', which version " + instance.getDefinition().getVersion()
-            + " of the process '" + instance.getDefinition().getProcessName() + "' (" + instance
-                .getDefinition().getId() + ") does not have. The instance is not continued"
+            + " of the process '" + instance.getDefinition().getProcessModelName() + "' ("
+            + instance.getDefinition().getId() + ") does not have. The instance is not continued"
             + " with a state that does not fit its model."));
   }
   

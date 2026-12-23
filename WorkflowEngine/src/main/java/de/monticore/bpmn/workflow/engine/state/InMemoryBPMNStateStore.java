@@ -34,7 +34,7 @@ public class InMemoryBPMNStateStore implements BPMNStateStore {
   
   @Override
   public synchronized void saveDefinition(final BPMNDefinition definition) {
-    Objects.requireNonNull(definition.getProcessName());
+    Objects.requireNonNull(definition.getProcessModelName());
     definitions.put(definition.getId(), definition.copy());
   }
   
@@ -47,8 +47,8 @@ public class InMemoryBPMNStateStore implements BPMNStateStore {
   
   @Override
   public synchronized Optional<BPMNDefinition> findLatestDefinition(final String processName) {
-    return definitions.values().stream().filter(definition -> definition.getProcessName().equals(
-        processName)).max(Comparator.comparingInt(BPMNDefinition::getVersion)).map(
+    return definitions.values().stream().filter(definition -> definition.getProcessModelName()
+        .equals(processName)).max(Comparator.comparingInt(BPMNDefinition::getVersion)).map(
             BPMNDefinition::copy);
   }
   

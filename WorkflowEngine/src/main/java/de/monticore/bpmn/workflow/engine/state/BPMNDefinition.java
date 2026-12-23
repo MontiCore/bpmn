@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 public class BPMNDefinition {
   
   /** The name of the process; it is the same for all versions. */
-  protected String processName;
+  protected String processModelName;
   
   protected int version;
   
@@ -28,17 +28,19 @@ public class BPMNDefinition {
     // the attributes are set one by one, e.g., by a store that reads a row
   }
   
-  public BPMNDefinition(final String processName, final int version, final String source,
+  public BPMNDefinition(final String processModelName, final int version, final String source,
       final LocalDateTime deployedAt) {
-    this.processName = processName;
+    this.processModelName = processModelName;
     this.version = version;
     this.source = source;
     this.deployedAt = deployedAt;
   }
   
-  public String getProcessName() { return processName; }
+  public String getProcessModelName() { return processModelName; }
   
-  public void setProcessName(final String processName) { this.processName = processName; }
+  public void setProcessModelName(final String processModelName) {
+    this.processModelName = processModelName;
+  }
   
   public int getVersion() { return version; }
   
@@ -56,11 +58,11 @@ public class BPMNDefinition {
    * @return the identity of this version, e.g., {@code Order:2}. It is derived from the name of the
    * process and the version and is no attribute of its own.
    */
-  public String getId() { return processName + ":" + version; }
+  public String getId() { return processModelName + ":" + version; }
   
   /** @return a definition with the same attributes that is independent of this one */
   public BPMNDefinition copy() {
-    return new BPMNDefinition(processName, version, source, deployedAt);
+    return new BPMNDefinition(processModelName, version, source, deployedAt);
   }
   
   @Override

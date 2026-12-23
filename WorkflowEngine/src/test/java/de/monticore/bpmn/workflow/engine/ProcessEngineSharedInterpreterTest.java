@@ -120,7 +120,7 @@ public class ProcessEngineSharedInterpreterTest extends AbstractProcessEngineTes
     final ProcessEngine shared = newEngine(clock);
     final String processName;
     try {
-      processName = alone.deploy(source).getProcessName();
+      processName = alone.deploy(source).getProcessModelName();
       shared.deploy(source);
     }
     catch (RuntimeException e) {

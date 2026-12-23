@@ -316,7 +316,7 @@ public class ProcessEngine {
     final ProcessInterpreter interpreter = process.getInterpreter();
     final BPMNInstance instance = new BPMNInstance(UUID.randomUUID().toString(), definition,
         BPMNStatus.ACTIVE, now());
-    final String message = "The process '" + definition.getProcessName()
+    final String message = "The process '" + definition.getProcessModelName()
         + "' could not be started.";
     
     final int findings = Log.getFindings().size();
@@ -965,7 +965,7 @@ public class ProcessEngine {
    */
   protected void performTasks(final DeployedProcess process, final BPMNInstance instance,
       final ProcessFrame frame, final List<ProcessTraceEntry> trace, final int findings) {
-    final String processName = instance.getDefinition().getProcessName();
+    final String processName = instance.getDefinition().getProcessModelName();
     final ProcessInterpreter interpreter = process.getInterpreter();
     final ProcessStateMapper mapper = process.getMapper();
     int completions = 0;

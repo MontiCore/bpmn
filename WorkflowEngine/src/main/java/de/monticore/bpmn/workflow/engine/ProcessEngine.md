@@ -48,7 +48,8 @@ because MontiCore keeps its symbol table and its log in static fields.
 
 ```
 classdiagram BPMNState {
-  class BPMNDefinition { String processName; int version; String source; LocalDateTime deployedAt; }
+  class BPMNDefinition { String processModelName; int version; String source;
+                         LocalDateTime deployedAt; }
   class BPMNInstance   { String instanceId; BPMNStatus status; Optional<String> failure;
                          LocalDateTime createdAt; LocalDateTime updatedAt; }
   class BPMNToken      { BPMNTokenKind kind; String element; int number; int iterations; }
@@ -59,10 +60,10 @@ classdiagram BPMNState {
   class BPMNDeadline   { String event; LocalDateTime dueAt; int occurrence; int retries;
                          Optional<String> failure; }
 
+  composition BPMNInstance -> (log) BPMNLogEntry [*];
   association BPMNInstance -> (definition) BPMNDefinition [1];
   composition BPMNInstance -> (tokens) BPMNToken [*];
   composition BPMNInstance -> (values) BPMNValue [*];
-  composition BPMNInstance -> (log) BPMNLogEntry [*];
   composition BPMNInstance -> (deadlines) BPMNDeadline [*];
 }
 ```

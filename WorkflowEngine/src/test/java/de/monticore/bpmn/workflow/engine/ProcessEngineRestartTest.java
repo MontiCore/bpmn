@@ -81,7 +81,7 @@ public class ProcessEngineRestartTest extends AbstractProcessEngineTest {
     run.store = store;
     final MovableClock clock = new MovableClock(START);
     ProcessEngine engine = new ProcessEngine(run.store).withClock(clock);
-    final String processName = engine.deploy(source).getProcessName();
+    final String processName = engine.deploy(source).getProcessModelName();
     if (restarting) {
       engine = new ProcessEngine(run.store).withClock(clock);
     }

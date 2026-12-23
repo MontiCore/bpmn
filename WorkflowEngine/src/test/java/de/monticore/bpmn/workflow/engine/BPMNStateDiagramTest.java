@@ -218,8 +218,9 @@ public class BPMNStateDiagramTest {
       assertFalse(names.contains(name), name + " is used once");
       names.add(name);
     }
-    assertEquals(List.of("bpmnInstanceDefinition", "bpmnInstanceTokens", "bpmnInstanceValues",
-        "bpmnInstanceLog", "bpmnInstanceDeadlines"), names);
+    // where an association stands in the diagram has no meaning
+    assertEquals(Set.of("bpmnInstanceDefinition", "bpmnInstanceTokens", "bpmnInstanceValues",
+        "bpmnInstanceLog", "bpmnInstanceDeadlines"), Set.copyOf(names));
   }
   
   /**
