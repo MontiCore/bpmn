@@ -1,15 +1,20 @@
 /* (c) https://github.com/MontiCore/monticore */
 import java.time.LocalDateTime;
 
+// TODO: comments
+
 classdiagram BPMNState {
 
   /** A deployed version of a process model. */
   class BPMNDefinition {
-    String processName;
+    String processModelName;
     int version;
+    /* The source contains the complete unparsed source of the BPMN.
+       It needs to be parsed before being executed. */
     String source;
     LocalDateTime deployedAt;
   }
+  // TODO: unklar: Zweck von deployedAt
 
   enum BPMNStatus { ACTIVE, COMPLETED, TERMINATED, FAILED; }
 
@@ -21,6 +26,14 @@ classdiagram BPMNState {
     LocalDateTime createdAt;
     LocalDateTime updatedAt;
   }
+  // TODO: more details: a log of the instance when, for example, status changes happen 
+  //     + updatedAt may then be unnecessary because it can be seen from the log. 
+  composition bpmnInstanceLog BPMNInstance -> (log) BPMNLogEntry [*];
+  association bpmnInstanceDefinition BPMNInstance -> (definition) BPMNDefinition [1];
+  composition bpmnInstanceTokens BPMNInstance -> (tokens) BPMNToken [*];
+  composition bpmnInstanceValues BPMNInstance -> (values) BPMNValue [*];
+  composition bpmnInstanceDeadlines BPMNInstance -> (deadlines) BPMNDeadline [*];
+  // TODO: bpmnInstanceValues  --> Wäre da nicht eine Map von VarName(String) --> BPMNValue besser?
 
   enum BPMNTokenKind { FLOW, ACTIVITY, EVENT; }
 
@@ -40,6 +53,7 @@ classdiagram BPMNState {
     Optional<Double> doubleVal;
     Optional<String> stringVal;
   }
+  // TODO: purpose of name? If that's a variable name, then this should be BPMNVariable. What is with object values, etc.?
 
   enum BPMNLogKind {
     INSTANCE_STARTED, ACTIVITY_STARTED, ACTIVITY_ENDED, ACTIVITY_CANCELLED, EVENT_OCCURRED,
@@ -64,9 +78,4 @@ classdiagram BPMNState {
     Optional<String> failure;
   }
 
-  association bpmnInstanceDefinition BPMNInstance -> (definition) BPMNDefinition [1];
-  composition bpmnInstanceTokens BPMNInstance -> (tokens) BPMNToken [*];
-  composition bpmnInstanceValues BPMNInstance -> (values) BPMNValue [*];
-  composition bpmnInstanceLog BPMNInstance -> (log) BPMNLogEntry [*];
-  composition bpmnInstanceDeadlines BPMNInstance -> (deadlines) BPMNDeadline [*];
 }
