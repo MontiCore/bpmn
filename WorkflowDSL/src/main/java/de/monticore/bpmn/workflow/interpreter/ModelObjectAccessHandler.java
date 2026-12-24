@@ -7,6 +7,7 @@ import de.monticore.interpreter.calculations.MICalculationDouble;
 import de.monticore.interpreter.calculations.MICalculationInt;
 import de.monticore.interpreter.calculations.MICalculationValue;
 import de.monticore.interpreter.frames.MIFrame;
+import de.monticore.interpreter.util.InterpreterDataForBasicSymbols;
 import de.monticore.interpreter.util.NativeStorageSelector;
 import de.monticore.interpreter.util.SymbolAccessHandler;
 import de.monticore.interpreter.util.TypeDispatcherHotfix;
@@ -14,6 +15,8 @@ import de.monticore.interpreter.util.TypeSymbolNativityChecker;
 import de.monticore.symbols.basicsymbols._symboltable.FunctionSymbol;
 import de.monticore.symbols.basicsymbols._symboltable.VariableSymbol;
 import de.monticore.symbols.basicsymbols.interpreter.frames.MIFrameLayoutForBasicSymbols;
+import de.monticore.symbols.oosymbols._symboltable.FieldSymbol;
+import de.monticore.symbols.oosymbols._symboltable.OOTypeSymbol;
 import de.monticore.symboltable.ISymbol;
 import de.monticore.types.check.SymTypeExpression;
 import de.monticore.values.MCValue;
@@ -33,6 +36,23 @@ import java.util.function.Function;
  * {@link ModelObjectAccess}.
  */
 public class ModelObjectAccessHandler extends SymbolAccessHandler {
+  
+  /** What does not belong to an object: of a model, that is a constant of an enumeration. */
+  @Override
+  public SymbolAccess getSymbolAccess(final ISymbol symbol,
+      final MIFrameLayoutForBasicSymbols frameLayout, final InterpreterDataForBasicSymbols iData) {
+    if (isConstantOfModel(symbol)) {
+      final MCValue constant = new EnumerationConstant(symbol.getName());
+      return new SymbolAccess((MICalculationValue) frame -> constant, Optional.empty());
+    }
+    return super.getSymbolAccess(symbol, frameLayout, iData);
+  }
+  
+  protected boolean isConstantOfModel(final ISymbol symbol) {
+    return symbol instanceof FieldSymbol field && !isNativeJavaMember(field) && field
+        .getEnclosingScope().isPresentSpanningSymbol() && field.getEnclosingScope()
+            .getSpanningSymbol() instanceof OOTypeSymbol type && type.isIsEnum();
+  }
   
   @Override
   public SymbolAccess getSymbolAccess(final ISymbol symbol,
@@ -85,8 +105,7 @@ public class ModelObjectAccessHandler extends SymbolAccessHandler {
         .calculate(frame)), name);
     final MICalculationBoolean booleanCalc = frame -> ModelObjectAccess.asBoolean(loader.apply(
         frame), name);
-    final MICalculationInt intCalc = frame -> ModelObjectAccess.asNumber(loader.apply(frame), name)
-        .intValue();
+    final MICalculationInt intCalc = frame -> ModelObjectAccess.asInt(loader.apply(frame), name);
     final MICalculationDouble doubleCalc = frame -> ModelObjectAccess.asNumber(loader.apply(frame),
         name).doubleValue();
     final MICalculationValue valueCalc = frame -> ModelObjectAccess.toValue(loader.apply(frame));
@@ -114,7 +133,8 @@ public class ModelObjectAccessHandler extends SymbolAccessHandler {
     public MCValue execute(final MCValue[] arguments) {
       final Object[] nativeArguments = new Object[arguments.length];
       for (int i = 0; i < arguments.length; i++) {
-        nativeArguments[i] = nativeObject(arguments[i]);
+        nativeArguments[i] = arguments[i] instanceof EnumerationConstant ? arguments[i]
+            : nativeObject(arguments[i]);
       }
       if (target == null) {
         throw new IllegalStateException("The method '" + name

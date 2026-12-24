@@ -90,7 +90,8 @@ ends.
 | `TokenPlace`, `ActivityPlace`, `EventPlace`, `DataPlace`, `IntSlot` | where the state of a flow, an activity, an event or a data object lies in a frame |
 | `ReadVariables`             | the data objects an expression reads and assigns to                                      |
 | `ProcessTraceEntry`         | one occurrence in the trace of a step                                                    |
-| `WorkflowCommonExpressionsInterpreter`, `ModelObjectAccessHandler`, `ModelObjectAccess` | let conditions read the attributes of objects whose type is a class of a class diagram |
+| `WorkflowExpressionsBasisInterpreter`, `WorkflowCommonExpressionsInterpreter`, `WorkflowAssignmentExpressionsInterpreter`, `WorkflowLiteralsInterpreter`, `WorkflowOperatorCalculator` | the expression handlers and the operators of MontiCore, adapted to the data of a process |
+| `ModelObjectAccessHandler`, `ModelObjectAccess`, `EnumerationConstant` | let expressions use objects and constants whose type is defined by a class diagram |
 
 ## The state of an instance
 
@@ -156,10 +157,28 @@ instance, so they come first when an instance is restored.
 The expressions that the token game evaluates are built with the process:
 conditions of sequence flows, conditions of standard loops, cardinalities and
 completion conditions of multi-instance activities. The handlers of MontiCore
-build them (`ExpressionsBasisInterpreter`, `AssignmentExpressionsInterpreter`,
-`LambdaExpressionsInterpreter`, `MCCommonLiteralsInterpreter` and
-`WorkflowCommonExpressionsInterpreter`, which extends
-`CommonExpressionsInterpreter`).
+build them, `LambdaExpressionsInterpreter` as it is, the others through a
+subclass of this package.
+
+What an expression yields is what the same expression yields in Java, except
+where the data of a process needs something else:
+
+* Operators of the same priority are calculated from left to right, so
+  `a - b + c` is `(a - b) + c`, and `a ? b : c ? d : e` is
+  `a ? b : (c ? d : e)`. The parser of MontiCore groups both the other way
+  round, `WorkflowCommonExpressionsInterpreter` puts that right.
+* `==` and `!=` compare texts and other objects by their value and not by the
+  identity of the Java objects.
+* A constant of an enumeration of a class diagram, e.g., `OrderStatus.PAID`, is
+  equal to the constant of that name of any Java enumeration and to a text of
+  that name, because the application decides what represents the type. A method
+  of an object gets what its parameter asks for, a constant of a Java
+  enumeration or a `String`. A parameter that leaves this open, like the one of
+  `contains`, does not accept a constant.
+* Whole numbers are calculated as `int` and other numbers as `double`. A `long`
+  that is not in the range of `int` fails the evaluation, whether it comes from
+  an attribute, a method, a literal or a calculation; it does not become a
+  different number. A calculation in `int` wraps around.
 
 An expression that cannot be built does not refuse the model. Its calculation
 yields an error value, and the step that evaluates it reports `0xWFM9201`. What
@@ -279,6 +298,8 @@ Three points differ from an interpreter of statements or expressions:
 * `ProcessInterpreterRacesTest` sends many tokens to one event based gateway
   and compares every step with the rule of the gateway written down in another
   way, with a number for every token.
+* `ProcessInterpreterExpressionsTest` evaluates conditions and compares them
+  with what Java yields for the same expression.
 * [RandomRuns](../../../../../../../test/java/de/monticore/bpmn/workflow/interpreter/RandomRuns.java)
   drives instances of a model with random data and random signals, refused
   ones included, and checks what has to hold in every run, whatever the model

@@ -1204,7 +1204,7 @@ public class ProcessInterpreterCorpusTest extends AbstractProcessInterpreterTest
   public void testK22DataTypes() {
     final Reached reached = explore("K22DataTypes");
     assertTrue(reached.coverage.finishedRuns > RUNS / 10, reached.toString());
-    assertEquals(3, reached.coverage.maxRunningAtOnce, reached.toString());
+    assertEquals(4, reached.coverage.maxRunningAtOnce, reached.toString());
     assertCodes(reached, "0xWFM9204", "0xWFM9205", "0xWFM9214");
   }
   

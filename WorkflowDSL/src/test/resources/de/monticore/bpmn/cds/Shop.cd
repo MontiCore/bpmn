@@ -1,0 +1,24 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.cds;
+
+import java.lang.String;
+
+/* What conditions read: attributes of every kind, results of methods, constants. */
+classdiagram Shop {
+
+  enum OrderStatus { OPEN, PAID; }
+
+  class Order {
+    public OrderStatus status;
+    public String state;
+    public char grade;
+    public int count;
+    public long number;
+    public double price;
+    public boolean express;
+
+    public long total();
+    public boolean hasStatus(OrderStatus status);
+  }
+
+}

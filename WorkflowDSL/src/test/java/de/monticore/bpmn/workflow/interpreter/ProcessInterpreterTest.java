@@ -730,11 +730,11 @@ public class ProcessInterpreterTest extends AbstractProcessInterpreterTest {
     
     // with a value the loop condition gives 'text' the value of 'source', which is no collection
     final ProcessFrame other = interpreter.newInstance();
-    interpreter.setVariable(other, source, MCValueFactory.createMIValueOfNativeObject("a"));
+    interpreter.setVariable(other, source, MCValueFactory.createMIValueOfNativeObject("b"));
     interpreter.start(other);
     assertEquals(List.of("ERROR 0xWFM9213 The data object 'text' that determines the number of"
         + " instances is not a collection."), describeFindings());
-    // the task is left out, the token moves on
+    // both tasks are left out, 'First' because its condition does not hold; the tokens move on
     assertEquals(List.of("After"), names(interpreter.getRunning(other)));
   }
   

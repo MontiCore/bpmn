@@ -1,0 +1,198 @@
+{
+  "generated-using": "www.MontiCore.de technology",
+  "name": "Shop",
+  "package": "de.monticore.bpmn.cds",
+  "symbols": [
+    {
+      "kind": "de.monticore.cdbasis._symboltable.CDTypeSymbol",
+      "name": "OrderStatus",
+      "fullName": "de.monticore.bpmn.cds.Shop.OrderStatus",
+      "packageName": "de.monticore.bpmn.cds.Shop",
+      "isEnum": true,
+      "spannedScope": {
+        "symbols": [
+          {
+            "kind": "de.monticore.symbols.oosymbols._symboltable.FieldSymbol",
+            "name": "OPEN",
+            "fullName": "de.monticore.bpmn.cds.Shop.OrderStatus.OPEN",
+            "packageName": "de.monticore.bpmn.cds.Shop",
+            "isPublic": true,
+            "isStatic": true,
+            "isFinal": true,
+            "type": {
+              "kind": "de.monticore.types.check.SymTypeOfObject",
+              "objName": "de.monticore.bpmn.cds.Shop.OrderStatus"
+            },
+            "isReadOnly": true
+          },
+          {
+            "kind": "de.monticore.symbols.oosymbols._symboltable.FieldSymbol",
+            "name": "PAID",
+            "fullName": "de.monticore.bpmn.cds.Shop.OrderStatus.PAID",
+            "packageName": "de.monticore.bpmn.cds.Shop",
+            "isPublic": true,
+            "isStatic": true,
+            "isFinal": true,
+            "type": {
+              "kind": "de.monticore.types.check.SymTypeOfObject",
+              "objName": "de.monticore.bpmn.cds.Shop.OrderStatus"
+            },
+            "isReadOnly": true
+          }
+        ]
+      }
+    },
+    {
+      "kind": "de.monticore.cdbasis._symboltable.CDTypeSymbol",
+      "name": "Order",
+      "fullName": "de.monticore.bpmn.cds.Shop.Order",
+      "packageName": "de.monticore.bpmn.cds.Shop",
+      "isClass": true,
+      "spannedScope": {
+        "symbols": [
+          {
+            "kind": "de.monticore.cd4codebasis._symboltable.CDMethodSignatureSymbol",
+            "name": "total",
+            "fullName": "de.monticore.bpmn.cds.Shop.Order.total",
+            "packageName": "de.monticore.bpmn.cds.Shop",
+            "type": {
+              "kind": "de.monticore.types.check.SymTypePrimitive",
+              "primitiveName": "long"
+            },
+            "isMethod": true,
+            "isPublic": true
+          },
+          {
+            "kind": "de.monticore.cd4codebasis._symboltable.CDMethodSignatureSymbol",
+            "name": "hasStatus",
+            "fullName": "de.monticore.bpmn.cds.Shop.Order.hasStatus",
+            "packageName": "de.monticore.bpmn.cds.Shop",
+            "type": {
+              "kind": "de.monticore.types.check.SymTypePrimitive",
+              "primitiveName": "boolean"
+            },
+            "isMethod": true,
+            "isPublic": true,
+            "spannedScope": {
+              "symbols": [
+                {
+                  "kind": "de.monticore.symbols.oosymbols._symboltable.FieldSymbol",
+                  "name": "status",
+                  "fullName": "de.monticore.bpmn.cds.Shop.Order.hasStatus.status",
+                  "packageName": "de.monticore.bpmn.cds.Shop",
+                  "type": {
+                    "kind": "de.monticore.types.check.SymTypeOfObject",
+                    "objName": "de.monticore.bpmn.cds.Shop.OrderStatus"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "kind": "de.monticore.cd4codebasis._symboltable.CDMethodSignatureSymbol",
+            "name": "Order",
+            "fullName": "Order",
+            "type": {
+              "kind": "de.monticore.types.check.SymTypeOfObject",
+              "objName": "de.monticore.bpmn.cds.Shop.Order"
+            },
+            "isConstructor": true,
+            "isPublic": true,
+            "isStatic": true
+          },
+          {
+            "kind": "de.monticore.symbols.oosymbols._symboltable.FieldSymbol",
+            "name": "status",
+            "fullName": "de.monticore.bpmn.cds.Shop.Order.status",
+            "packageName": "de.monticore.bpmn.cds.Shop",
+            "isPublic": true,
+            "type": {
+              "kind": "de.monticore.types.check.SymTypeOfObject",
+              "objName": "de.monticore.bpmn.cds.Shop.OrderStatus"
+            }
+          },
+          {
+            "kind": "de.monticore.symbols.oosymbols._symboltable.FieldSymbol",
+            "name": "state",
+            "fullName": "de.monticore.bpmn.cds.Shop.Order.state",
+            "packageName": "de.monticore.bpmn.cds.Shop",
+            "isPublic": true,
+            "type": {
+              "kind": "de.monticore.types.check.SymTypeOfObject",
+              "objName": "java.lang.String"
+            }
+          },
+          {
+            "kind": "de.monticore.symbols.oosymbols._symboltable.FieldSymbol",
+            "name": "grade",
+            "fullName": "de.monticore.bpmn.cds.Shop.Order.grade",
+            "packageName": "de.monticore.bpmn.cds.Shop",
+            "isPublic": true,
+            "type": {
+              "kind": "de.monticore.types.check.SymTypePrimitive",
+              "primitiveName": "char"
+            }
+          },
+          {
+            "kind": "de.monticore.symbols.oosymbols._symboltable.FieldSymbol",
+            "name": "count",
+            "fullName": "de.monticore.bpmn.cds.Shop.Order.count",
+            "packageName": "de.monticore.bpmn.cds.Shop",
+            "isPublic": true,
+            "type": {
+              "kind": "de.monticore.types.check.SymTypePrimitive",
+              "primitiveName": "int"
+            }
+          },
+          {
+            "kind": "de.monticore.symbols.oosymbols._symboltable.FieldSymbol",
+            "name": "number",
+            "fullName": "de.monticore.bpmn.cds.Shop.Order.number",
+            "packageName": "de.monticore.bpmn.cds.Shop",
+            "isPublic": true,
+            "type": {
+              "kind": "de.monticore.types.check.SymTypePrimitive",
+              "primitiveName": "long"
+            }
+          },
+          {
+            "kind": "de.monticore.symbols.oosymbols._symboltable.FieldSymbol",
+            "name": "price",
+            "fullName": "de.monticore.bpmn.cds.Shop.Order.price",
+            "packageName": "de.monticore.bpmn.cds.Shop",
+            "isPublic": true,
+            "type": {
+              "kind": "de.monticore.types.check.SymTypePrimitive",
+              "primitiveName": "double"
+            }
+          },
+          {
+            "kind": "de.monticore.symbols.oosymbols._symboltable.FieldSymbol",
+            "name": "express",
+            "fullName": "de.monticore.bpmn.cds.Shop.Order.express",
+            "packageName": "de.monticore.bpmn.cds.Shop",
+            "isPublic": true,
+            "type": {
+              "kind": "de.monticore.types.check.SymTypePrimitive",
+              "primitiveName": "boolean"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "de.monticore.symbols.basicsymbols._symboltable.DiagramSymbol",
+      "name": "Shop",
+      "fullName": "de.monticore.bpmn.cds.Shop",
+      "packageName": "de.monticore.bpmn.cds"
+    }
+  ],
+  "symbolHierarchy": {
+    "de.monticore.cdbasis._symboltable.CDTypeSymbol": "de.monticore.symbols.oosymbols._symboltable.OOTypeSymbol",
+    "de.monticore.symbols.oosymbols._symboltable.MethodSymbol": "de.monticore.symbols.basicsymbols._symboltable.FunctionSymbol",
+    "de.monticore.symbols.oosymbols._symboltable.OOTypeSymbol": "de.monticore.symbols.basicsymbols._symboltable.TypeSymbol",
+    "de.monticore.cd4codebasis._symboltable.CDMethodSignatureSymbol": "de.monticore.symbols.oosymbols._symboltable.MethodSymbol",
+    "de.monticore.symbols.basicsymbols._symboltable.TypeVarSymbol": "de.monticore.symbols.basicsymbols._symboltable.TypeSymbol",
+    "de.monticore.symbols.oosymbols._symboltable.FieldSymbol": "de.monticore.symbols.basicsymbols._symboltable.VariableSymbol"
+  }
+}

@@ -256,7 +256,9 @@ failing handler. On the way out, when the result of a step is written to the
 state, a value that the state cannot hold fails the call with the code
 `0xWFE0210`, like any step that cannot be performed. The arithmetic of the
 interpreter itself is the one of Java: a sum that overflows an `int` inside an
-expression is not seen by the engine.
+expression is not seen by the engine. Inside an expression, too, a `long` that
+is not in the range of `int` fails the step, see
+[Expressions](../../../../../../../../../WorkflowDSL/src/main/java/de/monticore/bpmn/workflow/interpreter/ProcessInterpreter.md#expressions).
 
 `getLimitations` reports every data object of the type `long` (code
 `0xWFE0211`), because it holds the range of `int` only.

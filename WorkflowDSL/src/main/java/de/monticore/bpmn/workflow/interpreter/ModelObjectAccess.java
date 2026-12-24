@@ -29,10 +29,17 @@ import java.util.Set;
  * <li>a {@link Map} is read by key, so an object can be given as plain data, e.g., from JSON;
  * <li>any other object is read via its getter ({@code getX()}, {@code isX()} or {@code x()}) or
  * its public field {@code x}, which covers generated domain classes, hand-written classes and
- * records.
+ * records;
+ * <li>a constant of an enumeration may be given as a constant of any Java enumeration or as a text
+ * with its name, cf. {@link EnumerationConstant};
+ * <li>a whole number, also a {@code long}, has to be in the range of {@code int}, in which the
+ * interpreter calculates; any other number is refused.
  * </ul>
  */
 public final class ModelObjectAccess {
+  
+  protected static final String RANGE_OF_INT = "in the range of int, from " + Integer.MIN_VALUE
+      + " to " + Integer.MAX_VALUE;
   
   private ModelObjectAccess() {}
   
@@ -94,7 +101,8 @@ public final class ModelObjectAccess {
     if (nativeValue == null) {
       return new MCValueObject(null);
     }
-    return MCValueFactory.createMIValueOfNativeObject(nativeValue);
+    return MCValueFactory.createMIValueOfNativeObject(nativeValue instanceof Long number ? toInt(
+        number) : nativeValue);
   }
   
   /** @return the value of a call as the interpreter represents it */
@@ -117,6 +125,26 @@ public final class ModelObjectAccess {
       return (int) character;
     }
     throw wrongValue(value, attribute, "a number");
+  }
+  
+  public static int asInt(final Object value, final String attribute) {
+    final Number number = asNumber(value, attribute);
+    if (number.doubleValue() != number.intValue()) {
+      throw wrongValue(value, attribute, "a whole number " + RANGE_OF_INT);
+    }
+    return number.intValue();
+  }
+  
+  /**
+   * Whole numbers are calculated as {@code int}, also those of the type {@code long}. A number that
+   * is not in the range of {@code int} is refused, it would become a different number.
+   */
+  protected static int toInt(final long number) {
+    if (number != (int) number) {
+      throw new IllegalStateException("The value " + number + " is not " + RANGE_OF_INT
+          + ", in which whole numbers are calculated.");
+    }
+    return (int) number;
   }
   
   protected static IllegalStateException wrongValue(final Object value, final String attribute,
@@ -187,6 +215,9 @@ public final class ModelObjectAccess {
     if (argument == null) {
       return !parameter.isPrimitive();
     }
+    if (argument instanceof EnumerationConstant constant) {
+      return constant.as(parameter).isPresent();
+    }
     if (parameter.isInstance(argument)) {
       return true;
     }
@@ -220,6 +251,9 @@ public final class ModelObjectAccess {
   }
   
   protected static Object adapt(final Object argument, final Class<?> parameter) {
+    if (argument instanceof EnumerationConstant constant) {
+      return constant.as(parameter).orElseThrow();
+    }
     if (!(argument instanceof Number number) || !parameter.isPrimitive()) {
       return argument;
     }

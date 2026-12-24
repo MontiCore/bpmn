@@ -8,11 +8,8 @@ import de.monticore.bpmn.types3.WorkflowTypeCheck3;
 import de.monticore.bpmn.workflow.WorkflowMill;
 import de.monticore.bpmn.workflow._ast.ASTWFProcess;
 import de.monticore.bpmn.workflow._visitor.WorkflowTraverser;
-import de.monticore.expressions.assignmentexpressions.interpreter.AssignmentExpressionsInterpreter;
 import de.monticore.expressions.expressionsbasis.interpreter.ExpressionCalculationLogVisitor;
-import de.monticore.expressions.expressionsbasis.interpreter.ExpressionsBasisInterpreter;
 import de.monticore.expressions.lambdaexpressions.interpreter.LambdaExpressionsInterpreter;
-import de.monticore.literals.mccommonliterals.interpreter.MCCommonLiteralsInterpreter;
 import de.monticore.symbols.basicsymbols.BasicSymbolsMill;
 import de.se_rwth.commons.logging.Finding;
 import de.se_rwth.commons.logging.Log;
@@ -93,11 +90,11 @@ public class ProcessInterpreterBuilder {
     final WorkflowTraverser traverser = WorkflowMill.inheritanceTraverser();
     
     // expressions, i.e., flow conditions and loop conditions
-    traverser.setExpressionsBasisHandler(new ExpressionsBasisInterpreter(iData));
+    traverser.setExpressionsBasisHandler(new WorkflowExpressionsBasisInterpreter(iData));
     traverser.setCommonExpressionsHandler(new WorkflowCommonExpressionsInterpreter(iData));
-    traverser.setAssignmentExpressionsHandler(new AssignmentExpressionsInterpreter(iData));
+    traverser.setAssignmentExpressionsHandler(new WorkflowAssignmentExpressionsInterpreter(iData));
     traverser.setLambdaExpressionsHandler(new LambdaExpressionsInterpreter(iData));
-    traverser.setMCCommonLiteralsHandler(new MCCommonLiteralsInterpreter(iData));
+    traverser.setMCCommonLiteralsHandler(new WorkflowLiteralsInterpreter(iData));
     
     // the control flow of the process
     final WorkflowInterpreter workflowHandler = new WorkflowInterpreter(iData);
