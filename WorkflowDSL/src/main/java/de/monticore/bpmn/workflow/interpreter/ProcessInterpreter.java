@@ -89,9 +89,10 @@ import java.util.Set;
  * <p>Embedded sub-processes are executed: starting one instantiates its inner flow, and it
  * completes on its own once nothing is left inside. Call activities and sub-processes without
  * inner nodes are opaque, the environment completes them like a task. An inclusive merge waits as
- * long as a token can still arrive; from where it can is decided when the interpreter is built. At
- * an exclusive event based gateway the first event that is triggered resp. the first receive task
- * that is completed cancels the other branches.
+ * long as a token can still arrive on an incoming flow that is empty, unless the same token can
+ * also arrive on one that carries a token; from where it can is decided when the interpreter is
+ * built. At an exclusive event based gateway the first event that is triggered resp. the first
+ * receive task that is completed cancels the other branches.
  *
  * <p>The behavior of a flow element (e.g., what a service task actually does) is not part of the
  * Workflow language. It is provided by the embedding application via

@@ -149,6 +149,113 @@ public class ProcessInterpreterGatewaysTest extends AbstractScenarioTest {
     assertEquals(List.of(), scenario.findings);
   }
   
+  /**
+   * An inclusive merge does not wait for a token that can also get onto an incoming flow on which
+   * one has arrived already (table 13.3 of BPMN, second part): the token would then start the merge
+   * once more anyway.
+   */
+  @Test
+  public void testAnInclusiveMergeWithABranchThatIsShared() {
+    final ASTWFProcess process = load(MODELS + "InclusiveSharedBranch");
+    final Scenario own = new Scenario(process).set("share", false);
+    
+    assertEquals(List.of("EVENT_OCCURRED Start", "ACTIVITY_STARTED First",
+        "ACTIVITY_STARTED Second"), own.start());
+    assertEquals(List.of("ACTIVITY_COMPLETED First", "ACTIVITY_STARTED After"), own.complete(
+        "First"));
+    // the token of 'Second' arrives on the other flow and the merge fires again
+    assertEquals(List.of("ACTIVITY_COMPLETED Second", "EVENT_OCCURRED Own"), own.complete(
+        "Second"));
+    assertEquals(List.of("FromJoinToAfter"), own.tokens());
+    own.complete("After");
+    assertEquals(List.of("ACTIVITY_COMPLETED After", "EVENT_OCCURRED Done"), own.complete("After"));
+    assertTrue(own.isFinished());
+    assertEquals(List.of(), own.findings);
+    
+    // the other way round: 'First' can only get onto the flow that is still empty
+    final Scenario waiting = new Scenario(process).set("share", false);
+    waiting.start();
+    assertEquals(List.of("ACTIVITY_COMPLETED Second", "EVENT_OCCURRED Own"), waiting.complete(
+        "Second"));
+    assertEquals(List.of("FromOwnToJoin"), waiting.tokens());
+    assertEquals(List.of("ACTIVITY_COMPLETED First", "ACTIVITY_STARTED After"), waiting.complete(
+        "First"));
+    assertEquals(List.of(), waiting.tokens());
+    assertEquals(List.of("After"), waiting.running());
+    assertEquals(List.of(), waiting.findings);
+  }
+  
+  /**
+   * An inclusive merge behind a task and its reminder waits for both, whoever comes first. The
+   * task can get to the branch of the reminder via its boundary event only, which is no sequence
+   * flow; that does not make the merge fire without the task.
+   */
+  @Test
+  public void testAnInclusiveMergeOfATaskAndItsReminder() {
+    final ASTWFProcess process = load(MODELS + "InclusiveReminder");
+    final Scenario reminded = new Scenario(process);
+    assertEquals(List.of("EVENT_OCCURRED Start", "ACTIVITY_STARTED Work"), reminded.start());
+    assertEquals(List.of("EVENT_OCCURRED Reminder", "ACTIVITY_STARTED Remind"), reminded.occur(
+        "Reminder"));
+    assertEquals(List.of("ACTIVITY_COMPLETED Remind"), reminded.complete("Remind"));
+    assertEquals(List.of("FromRemindToJoin"), reminded.tokens());
+    assertEquals(List.of("ACTIVITY_COMPLETED Work", "ACTIVITY_STARTED After"), reminded.complete(
+        "Work"));
+    assertEquals(List.of("ACTIVITY_COMPLETED After", "EVENT_OCCURRED Done"), reminded.complete(
+        "After"));
+    assertTrue(reminded.isFinished());
+    assertEquals(List.of(), reminded.findings);
+    
+    final Scenario worked = new Scenario(process);
+    worked.start();
+    worked.occur("Reminder");
+    assertEquals(List.of("ACTIVITY_COMPLETED Work"), worked.complete("Work"));
+    assertEquals(List.of("FromWorkToJoin"), worked.tokens());
+    assertEquals(List.of("ACTIVITY_COMPLETED Remind", "ACTIVITY_STARTED After"), worked.complete(
+        "Remind"));
+    assertEquals(List.of(), worked.tokens());
+    assertEquals(List.of(), worked.findings);
+    
+    // without a reminder there is nothing to wait for
+    final Scenario quick = new Scenario(process);
+    quick.start();
+    assertEquals(List.of("ACTIVITY_COMPLETED Work", "ACTIVITY_STARTED After"), quick.complete(
+        "Work"));
+    assertEquals(List.of(), quick.findings);
+  }
+  
+  /**
+   * An inclusive merge does not wait for a race that can still lead to the flow with the token. It
+   * waits for the winner if that one goes on and can only get onto the empty flow.
+   */
+  @Test
+  public void testAnInclusiveMergeBehindARace() {
+    final ASTWFProcess process = load(MODELS + "InclusiveRace");
+    final List<String> begin = List.of("EVENT_OCCURRED Start", "ACTIVITY_STARTED First",
+        "ACTIVITY_STARTED TakeCalls", "EVENT_ARMED TooLate");
+    
+    final Scenario open = new Scenario(process);
+    assertEquals(begin, open.start());
+    assertEquals(List.of("ACTIVITY_COMPLETED First", "ACTIVITY_STARTED After"), open.complete(
+        "First"));
+    // the timer sends the token of the race after the first one
+    assertEquals(List.of("ACTIVITY_CANCELLED TakeCalls", "EVENT_OCCURRED TooLate"), open.occur(
+        "TooLate"));
+    assertEquals(List.of("FromJoinToAfter"), open.tokens());
+    assertEquals(List.of(), open.findings);
+    
+    final Scenario decided = new Scenario(process);
+    assertEquals(begin, decided.start());
+    decided.complete("TakeCalls");
+    assertEquals(List.of("First", "TakeCalls"), decided.running());
+    assertEquals(List.of("ACTIVITY_COMPLETED First"), decided.complete("First"));
+    assertEquals(List.of("FromSharedToJoin"), decided.tokens());
+    assertEquals(List.of("ACTIVITY_COMPLETED TakeCalls", "ACTIVITY_STARTED After"), decided
+        .complete("TakeCalls"));
+    assertEquals(List.of(), decided.tokens());
+    assertEquals(List.of(), decided.findings);
+  }
+  
   /** Conditions at a parallel split and at a merge are not evaluated. */
   @Test
   public void testConditionsThatAreNotEvaluated() {

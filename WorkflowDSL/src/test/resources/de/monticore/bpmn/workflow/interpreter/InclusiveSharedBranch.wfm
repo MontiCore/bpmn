@@ -1,0 +1,29 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * An inclusive merge with two incoming flows. The token of 'First' can only get onto one of them,
+ * the token of 'Second' onto either. So once a token has arrived on the shared one, the merge does
+ * not wait for 'Second' anymore, whose token may arrive on the same flow.
+ */
+process InclusiveSharedBranch {
+  data share : boolean;
+
+  start event Start;
+  split and Fork;
+  task First;
+  task Second;
+  split xor Choose;
+  merge xor Shared;
+  event Own;
+  merge ior Join;
+  task After;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> First -> Shared -> Join;
+  Fork -> Second -> Choose;
+  Choose -> [share] Shared;
+  Choose -> [_] Own -> Join;
+  Join -> After -> Done;
+}

@@ -1335,9 +1335,7 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
    */
   protected MICalculationVoid cancelEventBasedAlternatives(final ASTFlowElement winner) {
     final ProcessLayout layout = iData.getProcessLayout();
-    final List<ASTFlowElement> gateways = winner.getIncomingsList().stream().map(
-        SequenceFlow::getSource).filter(source -> layout.isGateway(source) && layout.gatewayType(
-            source).isExclusiveEventBased()).distinct().toList();
+    final List<ASTFlowElement> gateways = getEventBasedGateways(winner);
     if (gateways.isEmpty()) {
       return MICalculationVoid.NOOP_CALC;
     }
@@ -1411,6 +1409,17 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
         .toList();
   }
   
+  /** @return the exclusive event based gateways that have the node as an alternative */
+  protected List<ASTFlowElement> getEventBasedGateways(final ASTFlowElement node) {
+    return node.getIncomingsList().stream().map(SequenceFlow::getSource).filter(
+        this::isExclusiveEventBased).distinct().toList();
+  }
+  
+  protected boolean isExclusiveEventBased(final ASTFlowElement node) {
+    final ProcessLayout layout = iData.getProcessLayout();
+    return layout.isGateway(node) && layout.gatewayType(node).isExclusiveEventBased();
+  }
+  
   /** Start events are alternatives: once one occurred, the others do not start this instance. */
   protected MICalculationVoid cancelAlternativeStartEvents(final ASTWFEvent event) {
     if (!event.isStart()) {
@@ -1481,28 +1490,121 @@ public class WorkflowInterpreter extends WorkflowInheritanceHandler {
   }
   
   /**
-   * Decides whether an inclusive merge has to wait: it does as long as a token somewhere else in
-   * the instance can still reach one of its incoming flows that carry no token yet. From where a
-   * token can reach an incoming flow without passing the merge is decided here, per incoming flow,
-   * cf. {@link ProcessLayout#reaches}: the targets of the other flows, on which a token is on its
-   * way to that node, the activities and the events. The calculation only looks whether one of
-   * these places is occupied.
+   * Decides whether an inclusive merge has to wait (BPMN 2.0.2, table 13.3): it does as long as a
+   * token somewhere else in the instance can still get onto one of its incoming flows that carry
+   * no token yet, unless the sequence flows can lead the same token to an incoming flow that
+   * carries one already.
+   *
+   * <p>The standard only knows paths along sequence flows. A token can also leave an activity via a
+   * boundary event, so the merge waits for what may arrive that way, too. But that a boundary event
+   * leads to a flow with a token is no reason not to wait: a merge behind a task and the reminder
+   * of that task still waits for the task when the reminder has arrived.
+   *
+   * <p>Which incoming flows can be reached from a node is decided when the calculation is built,
+   * cf. {@link ProcessLayout#getTokenPlacesReachedFrom}; it only looks where the tokens are.
    */
   protected MICalculationBoolean expectsFurtherTokens(final ASTFlowElement merge) {
-    final ProcessLayout layout = iData.getProcessLayout();
-    final List<SequenceFlow> incoming = List.copyOf(new LinkedHashSet<>(merge.getIncomingsList()));
-    final TokenPlace[] empty = layout.getTokenPlaces(incoming);
-    final MICalculationBoolean[] reaches = incoming.stream().map(flow -> isAnyActive(layout
-        .getTokenPlacesReaching(flow, merge), layout.getActivityPlacesReaching(flow, merge), layout
-            .getEventPlacesReaching(flow, merge))).toArray(MICalculationBoolean[]::new);
+    final MICalculationBoolean[] waitsForTokenAt = iData.getProcessLayout().getNodes().stream()
+        .filter(node -> node != merge).map(node -> waitsForTokenAt(node, merge)).flatMap(
+            Optional::stream).toArray(MICalculationBoolean[]::new);
     return frame -> {
-      for (int i = 0; i < empty.length; i++) {
-        if (!empty[i].hasToken(frame) && reaches[i].calculate(frame)) {
+      for (MICalculationBoolean waits : waitsForTokenAt) {
+        if (waits.calculate(frame)) {
           return true;
         }
       }
       return false;
     };
+  }
+  
+  /**
+   * @param node another node than the merge
+   * @param merge an inclusive merge
+   * @return whether the merge has to wait for a token at the node; empty if no way leads from there
+   * to the merge
+   */
+  protected Optional<MICalculationBoolean> waitsForTokenAt(final ASTFlowElement node,
+      final ASTFlowElement merge) {
+    final ProcessLayout layout = iData.getProcessLayout();
+    final TokenPlace[] reached = layout.getTokenPlacesReachedFrom(node, merge, true);
+    if (reached.length == 0) {
+      return Optional.empty();
+    }
+    final TokenPlace[] reachedAlongFlows = layout.getTokenPlacesReachedFrom(node, merge, false);
+    final MICalculationBoolean isTokenAt = isTokenAt(node);
+    return Optional.of(frame -> {
+      if (!isTokenAt.calculate(frame)) {
+        return false;
+      }
+      for (TokenPlace place : reachedAlongFlows) {
+        if (place.hasToken(frame)) {
+          return false; // the token may as well arrive where one has arrived already
+        }
+      }
+      for (TokenPlace place : reached) {
+        if (!place.hasToken(frame)) {
+          return true;
+        }
+      }
+      return false;
+    });
+  }
+  
+  /**
+   * @return whether a token is at the node: on a flow that leads to it, in a running activity or in
+   * a waiting event. The token of an open race is at the event based gateway, from where it can
+   * still take every branch, and not at the alternatives.
+   */
+  protected MICalculationBoolean isTokenAt(final ASTFlowElement node) {
+    final MICalculationBoolean hasIncomingToken = hasIncomingToken(node);
+    if (isExclusiveEventBased(node)) {
+      final MICalculationBoolean[] isInOpenRace = getAlternatives(node).stream().map(
+          flow -> isInOpenRace(flow.getTarget())).toArray(MICalculationBoolean[]::new);
+      return frame -> {
+        for (MICalculationBoolean isOpen : isInOpenRace) {
+          if (isOpen.calculate(frame)) {
+            return true;
+          }
+        }
+        return hasIncomingToken.calculate(frame);
+      };
+    }
+    final ProcessLayout layout = iData.getProcessLayout();
+    final boolean isAlternative = !getEventBasedGateways(node).isEmpty();
+    if (node instanceof ASTWFActivity activity) {
+      final ActivityPlace place = layout.getActivityPlace(activity);
+      if (isAlternative) {
+        // it has won its race and goes on with its other iterations
+        return frame -> place.isRunning(frame) && place.getIterations(frame) > 0;
+      }
+      return frame -> place.isRunning(frame) || hasIncomingToken.calculate(frame);
+    }
+    if (node instanceof ASTWFEvent event) {
+      final EventPlace place = layout.getEventPlace(event);
+      return isAlternative ? frame -> false : frame -> place.isWaiting(frame) || hasIncomingToken
+          .calculate(frame);
+    }
+    return hasIncomingToken;
+  }
+  
+  /**
+   * @param alternative an alternative of an exclusive event based gateway
+   * @return whether the alternative takes part in a race that is not decided yet or has the token
+   * of one in front of it
+   */
+  protected MICalculationBoolean isInOpenRace(final ASTFlowElement alternative) {
+    final ProcessLayout layout = iData.getProcessLayout();
+    final MICalculationBoolean hasIncomingToken = hasIncomingToken(alternative);
+    if (alternative instanceof ASTWFActivity activity) {
+      final ActivityPlace place = layout.getActivityPlace(activity);
+      return frame -> place.isRunning(frame) && place.getIterations(frame) == 0 || hasIncomingToken
+          .calculate(frame);
+    }
+    if (alternative instanceof ASTWFEvent event) {
+      final EventPlace place = layout.getEventPlace(event);
+      return frame -> place.isWaiting(frame) || hasIncomingToken.calculate(frame);
+    }
+    return hasIncomingToken;
   }
   
   /**

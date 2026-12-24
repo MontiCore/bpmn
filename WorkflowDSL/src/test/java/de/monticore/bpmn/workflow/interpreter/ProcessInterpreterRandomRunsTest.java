@@ -1010,6 +1010,46 @@ public class ProcessInterpreterRandomRunsTest extends AbstractProcessInterpreter
         coverage.toString());
   }
   
+  /** An inclusive merge that need not wait for a token that can arrive on either of its flows. */
+  @Test
+  public void testInclusiveSharedBranch() {
+    final Coverage coverage = exploreWithMoreRefusals(load(MODELS + "InclusiveSharedBranch"));
+    assertFinishedUnlessAValueIsMissing(coverage);
+    assertEquals(2, coverage.maxRunningAtOnce, coverage.toString());
+    // 'After' runs once or twice, 'First' and 'Second' once
+    assertTrue(coverage.traceKind("ACTIVITY_COMPLETED") > 3 * coverage.finishedRuns, coverage
+        .toString());
+    // the merge has not waited for 'Second', and it has waited for 'First'
+    assertTrue(loggedMatching(coverage, "running=(Second, After|After, Second);") > 0, coverage
+        .toString());
+    assertTrue(logged(coverage, "tokens=FromOwnToJoin; running=First;") > 0, coverage.toString());
+  }
+  
+  /** An inclusive merge behind a task and its reminder waits for the task and the reminder. */
+  @Test
+  public void testInclusiveReminder() {
+    final Coverage coverage = exploreWithMoreRefusals(load(MODELS + "InclusiveReminder"));
+    assertEquals(RUNS, coverage.finishedRuns, coverage.toString());
+    assertTrue(logged(coverage, "tokens=FromRemindToJoin; running=Work;") > 0, coverage.toString());
+    assertTrue(logged(coverage, "tokens=FromWorkToJoin; running=Remind;") > 0, coverage.toString());
+    assertEquals(0, loggedMatching(coverage, "running=(Work, After|After, Work);"), coverage
+        .toString());
+  }
+  
+  /** An inclusive merge behind an event based gateway one of whose branches is shared. */
+  @Test
+  public void testInclusiveRace() {
+    final Coverage coverage = exploreWithMoreRefusals(load(MODELS + "InclusiveRace"));
+    assertEquals(RUNS, coverage.finishedRuns, coverage.toString());
+    // the merge does not wait for the open race, it waits for the winner that repeats
+    assertTrue(loggedMatching(coverage, "running=(TakeCalls, After|After, TakeCalls); waiting="
+        + "TooLate") > 0, coverage.toString());
+    assertTrue(logged(coverage, "tokens=FromSharedToJoin; running=TakeCalls; waiting=]") > 0,
+        coverage.toString());
+    assertEquals(0, loggedMatching(coverage, "tokens=FromSharedToJoin;[^\\]]*waiting=TooLate"),
+        coverage.toString());
+  }
+  
   /** An inclusive merge that activities can reach through their boundary events only. */
   @Test
   public void testInclusiveBoundary() {

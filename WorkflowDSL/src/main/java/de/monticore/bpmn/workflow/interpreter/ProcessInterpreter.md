@@ -53,8 +53,8 @@ traverser picks the `traverse` method of its kind (task, sub-process, call
 activity, event, gateway, inline gateway). Everything that does not depend on
 runtime values is decided here: the kind of a node, its flows, the members of a
 sub-process, the handlers of an error, the alternatives of an event based
-gateway, from where a token can still reach an inclusive merge, and the
-calculations of the conditions.
+gateway, the incoming flows of an inclusive merge that a token can still get
+onto from a node, and the calculations of the conditions.
 
 **Phase two** executes a calculation on the frame of an instance. A calculation
 runs to its end, that is one step. Where an instance stands between two steps
@@ -185,7 +185,7 @@ instances have been laid out before.
 | Construct | Execution |
 |---|---|
 | Tasks of all types | started by the interpreter, completed by the environment (`complete`); what a task does is the behavior that the application sets (`setBehavior`) |
-| Exclusive, parallel and inclusive gateways, default flows | as in BPMN; the inclusive merge waits for all branches that can still arrive |
+| Exclusive, parallel and inclusive gateways, default flows | as in BPMN; what the inclusive merge waits for: [Inclusive merges](#inclusive-merges) |
 | Conditional flows of activities and events | every flow whose condition holds, the default flow otherwise |
 | Start events | without a trigger they occur at once; if all have a trigger, the first one that occurs starts the instance |
 | Intermediate and boundary events with a trigger | wait for `occur`; boundary events interrupt or not as modelled |
@@ -223,6 +223,21 @@ items of a multi-instance activity over a collection, which are not handed to
 its instances.
 
 The messages of a step have the codes `0xWFM9200` to `0xWFM9214`.
+
+### Inclusive merges
+
+An inclusive merge needs a token on one of its incoming flows, and it waits as
+long as another token can still get onto an incoming flow that is empty. It does
+not wait for a token that can also get onto an incoming flow with a token (BPMN
+2.0.2, table 13.3). If that token arrives later, the merge fires once more.
+
+The standard only follows sequence flows. Here the merge also waits for a token
+that can arrive via a boundary event of an activity. That such a way leads to a
+flow with a token does not release the merge: behind a task and the reminder of
+that task it waits for both.
+
+As long as the race at an event based gateway is open, its token can still take
+every branch.
 
 ### Event based gateways
 

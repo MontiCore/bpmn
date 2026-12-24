@@ -1,0 +1,35 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A race at an event based gateway in front of an inclusive merge. The timer leads to the incoming
+ * flow that is shared with 'First', the calls lead to the other one. As long as the race is open,
+ * its token can still get onto either. After the first call it can only get onto the other one,
+ * while the second call is still awaited.
+ */
+process InclusiveRace {
+  message call : String;
+  operation takeCall(in call);
+
+  start event Start;
+  split and Fork;
+  task First;
+  split receive first Wait;
+  receive task TakeCalls count 2 sequential {
+    webservice = ##unspecified;
+    operation = takeCall;
+    message = call;
+  }
+  event TooLate catch timer [after P1D];
+  merge xor Shared;
+  merge ior Join;
+  task After;
+  end event Done;
+
+  Start -> Fork;
+  Fork -> First -> Shared -> Join;
+  Fork -> Wait;
+  Wait -> TakeCalls -> Join;
+  Wait -> TooLate -> Shared;
+  Join -> After -> Done;
+}

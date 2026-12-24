@@ -1,0 +1,22 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * A task and what its reminder starts, synchronized by an inclusive merge. The merge waits for
+ * whichever of the two is still running. That the token in 'Work' could get to 'Remind' as well,
+ * via the boundary event, is no reason not to wait for it.
+ */
+process InclusiveReminder {
+  start event Start;
+  task Work {
+    boundary event Reminder catch noninterrupt timer [after PT1H];
+  }
+  task Remind;
+  merge ior Join;
+  task After;
+  end event Done;
+
+  Start -> Work -> Join;
+  Reminder -> Remind -> Join;
+  Join -> After -> Done;
+}

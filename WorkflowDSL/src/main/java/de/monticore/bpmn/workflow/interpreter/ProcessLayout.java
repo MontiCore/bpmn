@@ -31,6 +31,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -429,41 +430,42 @@ public class ProcessLayout {
   }
   
   /**
-   * @param flow an incoming flow of the merge
+   * Follows the flows of the process, which do not change while it runs. So from where a merge can
+   * be reached is decided once, when the calculations are built.
+   *
+   * @param from the node at which a token is
    * @param merge an inclusive merge
-   * @return the places of the flows from whose target a token can still get onto the flow without
-   * passing the merge; a token on such a flow is on its way to that target. The flows into the
-   * merge itself are left out.
+   * @param viaBoundaryEvents whether the token may also leave an activity via its boundary events
+   * @return the places of the incoming flows of the merge onto which the token can still get
+   * without passing the merge
    */
-  public TokenPlace[] getTokenPlacesReaching(final SequenceFlow flow, final ASTFlowElement merge) {
-    final Set<SequenceFlow> flows = Set.of(flow);
-    return tokenPlaces.values().stream().filter(place -> place.getFlow().getTarget() != merge
-        && reaches(place.getFlow().getTarget(), flows, merge)).toArray(TokenPlace[]::new);
-  }
-  
-  /**
-   * @param flow an incoming flow of the merge
-   * @param merge an inclusive merge
-   * @return the places of the activities from which a token can still get onto the flow without
-   * passing the merge
-   */
-  public ActivityPlace[] getActivityPlacesReaching(final SequenceFlow flow,
-      final ASTFlowElement merge) {
-    final Set<SequenceFlow> flows = Set.of(flow);
-    return activityPlaces.values().stream().filter(place -> reaches(place.getActivity(), flows,
-        merge)).toArray(ActivityPlace[]::new);
-  }
-  
-  /**
-   * @param flow an incoming flow of the merge
-   * @param merge an inclusive merge
-   * @return the places of the events from which a token can still get onto the flow without
-   * passing the merge
-   */
-  public EventPlace[] getEventPlacesReaching(final SequenceFlow flow, final ASTFlowElement merge) {
-    final Set<SequenceFlow> flows = Set.of(flow);
-    return eventPlaces.values().stream().filter(place -> reaches(place.getEvent(), flows, merge))
-        .toArray(EventPlace[]::new);
+  public TokenPlace[] getTokenPlacesReachedFrom(final ASTFlowElement from,
+      final ASTFlowElement merge, final boolean viaBoundaryEvents) {
+    final Set<SequenceFlow> reached = new LinkedHashSet<>();
+    final Set<ASTFlowElement> visited = new HashSet<>();
+    final Deque<ASTFlowElement> open = new ArrayDeque<>();
+    open.add(from);
+    while (!open.isEmpty()) {
+      final ASTFlowElement node = open.poll();
+      if (node == merge || !visited.add(node)) {
+        continue;
+      }
+      final List<SequenceFlow> outgoing = new ArrayList<>(node.getOutgoingsList());
+      if (viaBoundaryEvents) {
+        boundaryOwners.forEach((event, owner) -> {
+          if (owner == node) {
+            outgoing.addAll(event.getOutgoingsList());
+          }
+        });
+      }
+      for (SequenceFlow flow : outgoing) {
+        if (flow.getTarget() == merge) {
+          reached.add(flow);
+        }
+        open.add(flow.getTarget());
+      }
+    }
+    return getTokenPlaces(List.copyOf(reached));
   }
   
   /* ======================================================================
@@ -542,39 +544,6 @@ public class ProcessLayout {
       return OptionalInt.of(gateway.getActivationCount().getValue());
     }
     return OptionalInt.empty();
-  }
-  
-  /**
-   * Follows the flows of the process, which do not change while it runs. So from where a flow can
-   * be reached is decided once, when the calculations are built.
-   *
-   * @return whether a token at the node can get onto one of the flows without passing the merge
-   */
-  public boolean reaches(final ASTFlowElement from, final Set<SequenceFlow> flows,
-      final ASTFlowElement merge) {
-    final Set<ASTFlowElement> visited = new LinkedHashSet<>();
-    final Deque<ASTFlowElement> open = new ArrayDeque<>();
-    open.add(from);
-    while (!open.isEmpty()) {
-      final ASTFlowElement node = open.poll();
-      if (node == merge || !visited.add(node)) {
-        continue;
-      }
-      final List<SequenceFlow> outgoing = new ArrayList<>(node.getOutgoingsList());
-      // an activity may also be left via its boundary events
-      boundaryOwners.forEach((event, owner) -> {
-        if (owner == node) {
-          outgoing.addAll(event.getOutgoingsList());
-        }
-      });
-      for (SequenceFlow flow : outgoing) {
-        if (flows.contains(flow)) {
-          return true;
-        }
-        open.add(flow.getTarget());
-      }
-    }
-    return false;
   }
   
   /* ======================================================================
