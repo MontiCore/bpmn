@@ -49,8 +49,9 @@ import java.util.stream.Collectors;
  * <p>An activity or an event is stored under its name, one inside a sub-process under its
  * qualified name, e.g., {@code Shipping.Pack}. When resolving, the plain name is accepted as well
  * as long as it is unique in the process. A sequence flow has no name in the model, it is stored
- * under the names of its ends, e.g., {@code Decision->Approve}. Such a name has to stand for one
- * element; {@link #getNameClashes()} tells whether that holds for the process.
+ * under the names of its ends, e.g., {@code Decision->Approve}. The value of a data object is
+ * stored under the name of the data object, wherever that is declared. Such a name has to stand
+ * for one element; {@link #getNameClashes()} tells whether that holds for the process.
  *
  * <p>The mapper is strict in both directions. What a stored instance names has to be a part of
  * the process, cf. {@link #check(BPMNInstance)}; nothing is left out when an instance is restored.
@@ -146,8 +147,11 @@ public class ProcessStateMapper {
             incoming);
       }
     }
+    final Map<String, List<VariableSymbol>> variablesWithName = new LinkedHashMap<>();
     for (VariableSymbol variable : interpreter.getVariableSymbols()) {
       variablesByName.put(variable.getName(), variable);
+      variablesWithName.computeIfAbsent(variable.getName(), name -> new ArrayList<>()).add(
+          variable);
     }
     nodesByName.forEach((name, nodes) -> {
       if (nodes.size() > 1) {
@@ -165,6 +169,16 @@ public class ProcessStateMapper {
             + "'. The stored state names a sequence flow by the names of its ends, so no two"
             + " flows may have ends of the same names; give the elements at their ends different"
             + " names.");
+      }
+    });
+    variablesWithName.forEach((name, variables) -> {
+      if (variables.size() > 1) {
+        nameClashes.add("0xWFE0208 The name '" + name + "' stands for " + variables.size()
+            + " data objects of the process '" + interpreter.getProcess().getName() + "', at "
+            + variables.stream().map(variable -> variable.getSourcePosition().toString()).collect(
+                Collectors.joining(", ")) + ". The stored state and the application name a data"
+            + " object by this name, so it has to be the name of one data object; give the data"
+            + " objects different names.");
       }
     });
   }
@@ -189,10 +203,11 @@ public class ProcessStateMapper {
   /**
    * The stored state names a token, a deadline, a log entry and what may be signalled by the name
    * of an activity or of an event, cf. {@link #nameOf(ASTFlowElement)}, and a token on a sequence
-   * flow by {@link #flowKeyOf(SequenceFlow)}. A state can only be restored if every such name
-   * stands for one element. That does not hold for every model that the front end accepts: the
-   * boundary events of two tasks of one level may have the same name, and they have the same
-   * qualified name then.
+   * flow by {@link #flowKeyOf(SequenceFlow)} and a value by the name of its data object. A state
+   * can only be restored if every such name stands for one element. That does not hold for every
+   * model that the front end accepts: the boundary events of two tasks of one level may have the
+   * same name, and they have the same qualified name then; and so may a data object of a
+   * sub-process and one of another sub-process or of the process.
    *
    * @return one message per name that stands for more than one element of the process, empty if
    * the state of every instance of the process can be stored and restored

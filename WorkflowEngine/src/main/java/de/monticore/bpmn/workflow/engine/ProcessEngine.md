@@ -183,15 +183,19 @@ conditions. A model with errors is not deployed, the engine throws a
 `ProcessDeploymentException` that lists them.
 
 The engine refuses one kind of model that the front end accepts: a model in
-which the name under which the state stores an activity, an event or a sequence
-flow stands for more than one element. The name of an element is its qualified
-name as the interpreter gives it, and a boundary event of a task gets the plain
-name at the level of the task. So two tasks of one level with a boundary event
-of the same name each (`Late` at `Alpha` and at `Beta`) give one name for two
-events, and the instance could hold only one deadline for both. Such a model is
-not deployed; the `ProcessDeploymentException` has one message with the code
-`0xWFE0208` per name, which names the elements with their positions in the
-model. Give the elements different names. A model with such names that is
+which the name under which the state stores an activity, an event, a sequence
+flow or a value stands for more than one element. The name of an activity or an
+event is its qualified name as the interpreter gives it, and a boundary event
+of a task gets the plain name at the level of the task. So two tasks of one
+level with a boundary event of the same name each (`Late` at `Alpha` and at
+`Beta`) give one name for two events, and the instance could hold only one
+deadline for both. The name of a value is the plain name of its data object,
+which is also what the application uses. So two sub-processes with a data
+object of the same name each give one name for two values.
+
+Such a model is not deployed; the `ProcessDeploymentException` has one message
+with the code `0xWFE0208` per name, which tells where the model declares the
+elements. Give the elements different names. A model with such names that is
 already in the store, written there by something else, is not executed either.
 
 Every deployment of a process gets the next version; the id of a definition is

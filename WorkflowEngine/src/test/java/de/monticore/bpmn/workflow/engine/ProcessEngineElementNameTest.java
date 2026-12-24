@@ -13,6 +13,7 @@ import de.monticore.bpmn.workflow.engine.state.BPMNDefinition;
 import de.monticore.bpmn.workflow.engine.state.BPMNStateStore;
 import de.monticore.bpmn.workflow.engine.state.InMemoryBPMNStateStore;
 import de.monticore.bpmn.workflow.interpreter.ProcessInterpreter;
+import de.monticore.symbols.basicsymbols._symboltable.VariableSymbol;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -27,9 +28,9 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * The stored state names a token, a deadline, a log entry and what may be signalled by the name of
- * an element. Every such name has to stand for one element of the process; a model for which that
- * does not hold is not deployed.
+ * The stored state names a token, a deadline, a log entry, a value and what may be signalled by the
+ * name of an element. Every such name has to stand for one element of the process; a model for
+ * which that does not hold is not deployed.
  */
 public class ProcessEngineElementNameTest extends AbstractProcessEngineTest {
   
@@ -58,6 +59,35 @@ public class ProcessEngineElementNameTest extends AbstractProcessEngineTest {
   protected static final String TWO_NAMES = TWO_LATE.replace("TwoLate", "TwoNames").replace(
       "event Late catch noninterrupt timer [after PT3H]",
       "event Later catch noninterrupt timer [after PT3H]");
+  
+  /**
+   * Two sub-processes with a data object of the same name each, which are two data objects; the
+   * front end accepts the model.
+   */
+  protected static final String TWO_NOTES = """
+      process TwoNotes {
+        start event Start;
+        subprocess Draft {
+          data note : int;
+          start event DraftStart;
+          task Write;
+          end event DraftDone;
+      
+          DraftStart -> Write -> DraftDone;
+        }
+        subprocess Review {
+          data note : int;
+          start event ReviewStart;
+          task Read;
+          end event ReviewDone;
+      
+          ReviewStart -> Read -> ReviewDone;
+        }
+        end event Done;
+      
+        Start -> Draft -> Review -> Done;
+      }
+      """;
   
   protected static final Path LANGUAGE_RESOURCES = Path.of("../WorkflowDSL/src/test/resources");
   
@@ -94,9 +124,12 @@ public class ProcessEngineElementNameTest extends AbstractProcessEngineTest {
         }
       }
     }
+    final List<String> dataObjects = interpreter.getVariableSymbols().stream().map(
+        VariableSymbol::getName).toList();
     final List<String> result = new ArrayList<>();
     shared(nodes).forEach(name -> result.add("element " + name));
     shared(flows).forEach(name -> result.add("flow " + name));
+    shared(dataObjects).forEach(name -> result.add("data object " + name));
     return result;
   }
   
@@ -135,6 +168,42 @@ public class ProcessEngineElementNameTest extends AbstractProcessEngineTest {
     assertEquals("Later", deadlines(engine, id).get(0).getEvent());
     assertEquals(utc(clock.now.plus(java.time.Duration.ofHours(2))), deadlines(engine, id).get(0)
         .getDueAt());
+  }
+  
+  @Test
+  public void testAModelWhoseDataObjectsShareANameIsNotDeployed() {
+    final ProcessEngine engine = new ProcessEngine();
+    
+    final ProcessDeploymentException e = assertThrows(ProcessDeploymentException.class, () -> engine
+        .deploy(TWO_NOTES));
+    
+    assertEquals(1, e.getErrors().size(), e.getErrors().toString());
+    final String error = e.getErrors().get(0);
+    assertTrue(error.startsWith("0xWFE0208 The name 'note' stands for 2 data objects of the process"
+        + " 'TwoNotes', at StringReader:<4,"), error);
+    assertTrue(error.contains(", StringReader:<12,"), error);
+    assertTrue(engine.getStore().findDefinitions().isEmpty());
+    
+    // one of the process and one of a sub-process are two data objects as well
+    final ProcessDeploymentException nested = assertThrows(ProcessDeploymentException.class,
+        () -> engine.deploy(TWO_NOTES.replaceFirst("subprocess Draft \\{\n    data note : int;",
+            "data note : int;\n  subprocess Draft {")));
+    assertEquals(1, nested.getErrors().size(), nested.getErrors().toString());
+    assertTrue(nested.getErrors().get(0).startsWith("0xWFE0208 The name 'note' stands for 2 data"
+        + " objects of the process 'TwoNotes', at StringReader:<3,"), nested.getErrors().get(0));
+  }
+  
+  @Test
+  public void testDataObjectsOfDifferentNamesInTwoSubProcessesKeepTheirValues() {
+    final ProcessEngine engine = new ProcessEngine();
+    engine.deploy(TWO_NOTES.replaceFirst("(?s)(subprocess Review.*?)data note", "$1data remark"));
+    
+    final String id = engine.start("TwoNotes").getInstanceId();
+    engine.completeTask(id, "Write", Map.of("note", 1));
+    engine.completeTask(id, "Read", Map.of("remark", 2));
+    
+    assertEquals(List.of(), sharedNames(engine, "TwoNotes:1"));
+    assertEquals(Map.of("note", 1, "remark", 2), engine.getVariables(id));
   }
   
   /**
