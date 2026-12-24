@@ -256,6 +256,30 @@ public class ProcessInterpreterGatewaysTest extends AbstractScenarioTest {
     assertEquals(List.of(), decided.findings);
   }
   
+  /** An inclusive merge waits for a race that begins in the step in which its own token arrives. */
+  @Test
+  public void testAnInclusiveMergeAndARaceThatBegins() {
+    final ASTWFProcess process = load(MODELS + "InclusiveAnswer");
+    final List<String> begin = List.of("EVENT_OCCURRED Start", "EVENT_ARMED Answer",
+        "EVENT_ARMED TooLate");
+    
+    final Scenario answered = new Scenario(process);
+    assertEquals(begin, answered.start());
+    assertEquals(List.of("FromAskToJoin"), answered.tokens());
+    assertEquals(List.of("EVENT_DISARMED TooLate", "EVENT_OCCURRED Answer",
+        "ACTIVITY_STARTED After"), answered.occur("Answer"));
+    assertEquals(List.of(), answered.tokens());
+    assertEquals(List.of(), answered.findings);
+    
+    // the timer leads elsewhere, so nothing can arrive at the merge anymore
+    final Scenario late = new Scenario(process);
+    assertEquals(begin, late.start());
+    assertEquals(List.of("EVENT_DISARMED Answer", "EVENT_OCCURRED TooLate",
+        "ACTIVITY_STARTED After", "EVENT_OCCURRED Dropped"), late.occur("TooLate"));
+    assertEquals(List.of(), late.tokens());
+    assertEquals(List.of(), late.findings);
+  }
+  
   /** Conditions at a parallel split and at a merge are not evaluated. */
   @Test
   public void testConditionsThatAreNotEvaluated() {

@@ -1050,6 +1050,18 @@ public class ProcessInterpreterRandomRunsTest extends AbstractProcessInterpreter
         coverage.toString());
   }
   
+  /** An inclusive merge whose token arrives in the step in which the race begins. */
+  @Test
+  public void testInclusiveAnswer() {
+    final Coverage coverage = exploreWithMoreRefusals(load(MODELS + "InclusiveAnswer"));
+    assertEquals(RUNS, coverage.finishedRuns, coverage.toString());
+    assertEquals(1, coverage.maxRunningAtOnce, coverage.toString());
+    assertTrue(logged(coverage, "tokens=FromAskToJoin; running=; waiting=Answer, TooLate") > 0,
+        coverage.toString());
+    assertEquals(0, loggedMatching(coverage, "running=After; waiting=(Answer|TooLate)"), coverage
+        .toString());
+  }
+  
   /** An inclusive merge that activities can reach through their boundary events only. */
   @Test
   public void testInclusiveBoundary() {

@@ -1,0 +1,28 @@
+/* (c) https://github.com/MontiCore/monticore */
+package de.monticore.bpmn.workflow.interpreter;
+
+/*
+ * An inclusive merge that gets a token in the same step in which the race begins that it has to
+ * wait for. The merge is declared before the events of the race, so it is asked while the token of
+ * the race is still on its way to them.
+ */
+process InclusiveAnswer {
+  message answer : String;
+
+  start event Start;
+  split and Ask;
+  merge ior Join;
+  split receive first Wait;
+  event Answer catch message answer;
+  event TooLate catch timer [after P1D];
+  task After;
+  end event Dropped;
+  end event Done;
+
+  Start -> Ask;
+  Ask -> Join;
+  Ask -> Wait;
+  Wait -> Answer -> Join;
+  Wait -> TooLate -> Dropped;
+  Join -> After -> Done;
+}
