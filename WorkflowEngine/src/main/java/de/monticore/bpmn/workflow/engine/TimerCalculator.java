@@ -108,8 +108,17 @@ public class TimerCalculator {
     return Instant.ofEpochMilli(due.getMillis());
   }
   
+  /**
+   * @return the point in time of a date in the time zone of the engine. If the clocks skip it when
+   * they go forward, it is as much later as they skip; if they show it twice when they go back, it
+   * is the first of the two.
+   */
   protected Instant toInstant(final org.joda.time.LocalDateTime localDateTime) {
-    return Instant.ofEpochMilli(localDateTime.toDateTime(zone()).getMillis());
+    // Joda-Time throws an exception for a time that the clocks skip
+    return ZonedDateTime.of(localDateTime.getYear(), localDateTime.getMonthOfYear(), localDateTime
+        .getDayOfMonth(), localDateTime.getHourOfDay(), localDateTime.getMinuteOfHour(),
+        localDateTime.getSecondOfMinute(), localDateTime.getMillisOfSecond() * 1_000_000, zone)
+        .toInstant();
   }
   
   /** Joda-Time does not know every id of java.time, e.g., "Z"; a {@link TimeZone} knows them. */

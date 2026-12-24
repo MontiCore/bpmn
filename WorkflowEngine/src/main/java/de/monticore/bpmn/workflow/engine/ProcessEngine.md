@@ -323,6 +323,11 @@ The deadline is removed as soon as the event is not armed anymore. If a second
 token waits at an event based gateway, its timer starts to run when the race for
 the first one is decided.
 
+A date and a time of day are those of the time zone of the `TimerCalculator`, by
+default the one of the JVM. A time that the clocks skip when they go forward is
+as much later as they skip: in Berlin half past two is half past three in that
+night. Of a time that they show twice when they go back, the first one counts.
+
 Something outside the engine has to say when time passes:
 
 ```java

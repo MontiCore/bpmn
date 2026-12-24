@@ -82,6 +82,22 @@ public class TimerCalculatorTest extends AbstractProcessEngineTest {
   }
   
   @Test
+  public void testATimeThatTheClocksSkipOrShowTwice() {
+    // in the night to the 29th of March the clocks in Berlin go from 02:00 to 03:00, so half past
+    // two is half past three
+    assertDue("2026-03-29T01:30:00Z", berlin, "on 2026-03-29 at 02:30", ARMED);
+    assertDue("2026-03-29T03:30:00Z", berlin, "start on 2026-03-29 at 02:30, every PT2H", ARMED);
+    assertDue("2026-03-29T01:30:00Z", berlin, "at 02:30", Instant.parse("2026-03-28T12:00:00Z"));
+    // in Beirut they skip the hour with which the day begins
+    assertDue("2026-03-28T22:00:00Z", new TimerCalculator(ZoneId.of("Asia/Beirut")),
+        "on 2026-03-29", ARMED);
+    // in the night to the 25th of October they go back from 03:00 to 02:00 in Berlin; the first
+    // half past two counts
+    assertDue("2026-10-25T00:30:00Z", berlin, "on 2026-10-25 at 02:30", ARMED);
+    assertDue("2026-10-25T00:30:00Z", berlin, "at 02:30", Instant.parse("2026-10-24T12:00:00Z"));
+  }
+  
+  @Test
   public void testRepeatedly() {
     // the first occurrence is one period after the timer was armed, every further one is one
     // period after the occurrence before it
