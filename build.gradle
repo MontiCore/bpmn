@@ -6,7 +6,7 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 plugins {
     id 'java'
     id "maven-publish"
-    id "io.github.themrmilchmann.ecj" version "0.2.0" apply false
+    id "io.github.themrmilchmann.ecj" version "$ecj_plugin_version" apply false
     id "de.se_rwth.codestyle" version "$mc_version"
 }
 
@@ -41,7 +41,7 @@ subprojects {
         }
     }
     ecj {
-        compilerVersion = "3.43.0"
+        compilerVersion = "$ecj_version"
     }
 
     tasks.withType(Test).configureEach {
